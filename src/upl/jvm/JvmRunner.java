@@ -26,7 +26,7 @@ public final class JvmRunner {
             Process p = command(classDir, className).redirectErrorStream(true).redirectOutput(log.toFile()).start();
             if (!p.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS)) {
                 p.destroyForcibly().waitFor();
-                throw new IllegalStateException("chạy quá " + timeout.toSeconds() + " giây, có thể bị lặp vô hạn");
+                throw new IllegalStateException("execution exceeded " + timeout.toSeconds() + " seconds (possible infinite loop)");
             }
             return new Output(p.exitValue(), Files.readAllLines(log, StandardCharsets.UTF_8));
         } finally {

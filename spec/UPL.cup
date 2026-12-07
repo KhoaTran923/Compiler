@@ -68,7 +68,7 @@ parser code {:
         lastErrorAt = cur.sym == sym.EOF ? endOfInput() : left(cur);
         List<Integer> expectedIds = expected_token_ids();
         if (expectedIds.size() == 1 && expectedIds.get(0) == sym.EOF) {
-            diag.syntax(lastErrorAt, "Có nội dung thừa sau từ khóa 'end' (chương trình đã kết thúc), phần này bị bỏ qua");
+            diag.syntax(lastErrorAt, "Unexpected content after keyword 'end' (the program has already ended); it is ignored");
             return;
         }
         Symbol open = openBlock();
@@ -78,10 +78,10 @@ parser code {:
             return;
         }
         String found = cur.sym == sym.EOF
-                ? "Gặp cuối file khi chương trình chưa kết thúc"
-                : "Gặp " + TokenNames.describe(cur) + " không đúng chỗ";
+                ? "Unexpected end of file before the program is finished"
+                : "Unexpected " + TokenNames.describe(cur);
         String expected = TokenNames.expected(expectedIds);
-        diag.syntax(lastErrorAt, expected.isEmpty() ? found : found + "; mong đợi " + expected);
+        diag.syntax(lastErrorAt, expected.isEmpty() ? found : found + "; expected " + expected);
     }
 
     /*	Trước khi phục hồi, làm nốt các phép thu gọn "chắc chắn" (chỉ một cách thu gọn, không có phép dịch);
@@ -179,7 +179,7 @@ parser code {:
 
     private static String missingBraceMessage(Symbol open) {
         Location at = left(open);
-        return "Thiếu dấu '}' để đóng khối lệnh mở tại dòng " + (at == null ? "?" : at.getLine());
+        return "Missing '}' to close the block opened at line " + (at == null ? "?" : at.getLine());
     }
 
     // Bỏ qua token cho tới khi trạng thái hiện tại xử lý được token kế tiếp (hoặc hết file).
@@ -300,13 +300,13 @@ program ::= BEGIN:b stmt_list:l END
               {: RESULT = new Program(l, true, Parser.pos(bxleft)); :}
           // luật lỗi: thiếu end, thiếu begin, thiếu cả hai
           | BEGIN:b stmt_list:l
-              {: parser.error(parser.endOfInput(), "Thiếu từ khóa 'end' ở cuối chương trình");
+              {: parser.error(parser.endOfInput(), "Missing keyword 'end' at the end of the program");
                  RESULT = new Program(l, true, Parser.pos(bxleft)); :}
           | stmt_list:l END
-              {: parser.error(parser.startOfInput(), "Thiếu từ khóa 'begin' ở đầu chương trình");
+              {: parser.error(parser.startOfInput(), "Missing keyword 'begin' at the start of the program");
                  RESULT = new Program(l, true, new Pos(1, 1)); :}
           | stmt_list:l
-              {: parser.error(parser.startOfInput(), "Chương trình phải được đặt giữa cặp từ khóa 'begin' ... 'end'");
+              {: parser.error(parser.startOfInput(), "The program must be enclosed between keywords 'begin' ... 'end'");
                  RESULT = new Program(l, true, new Pos(1, 1)); :}
           ;
 
@@ -326,14 +326,14 @@ stmt ::= simple_stmt:s SEMI
            {: RESULT = s; :}
        // luật lỗi: thiếu ';'
        | simple_stmt:s
-           {: parser.error(Parser.after(sxright), "Thiếu dấu ';' ở cuối câu lệnh");
+           {: parser.error(Parser.after(sxright), "Missing ';' at the end of the statement");
               RESULT = s; :}
        // luật lỗi: thừa ';' sau if/for, ví dụ "if (...) then { ... };"
        | if_stmt:s SEMI:sc
-           {: parser.error(scxleft, "Thừa dấu ';' sau câu lệnh if (if không kết thúc bằng ';')");
+           {: parser.error(scxleft, "Unexpected ';' after an if statement (if does not end with ';')");
               RESULT = s; :}
        | for_stmt:s SEMI:sc
-           {: parser.error(scxleft, "Thừa dấu ';' sau câu lệnh for (for không kết thúc bằng ';')");
+           {: parser.error(scxleft, "Unexpected ';' after a for statement (for does not end with ';')");
               RESULT = s; :}
        // phục hồi kiểu panic mode
        | error SEMI
@@ -381,10 +381,10 @@ if_stmt ::= IF:i LPAREN expr:c RPAREN THEN block:t
               {: RESULT = new If(c, t, e, Parser.pos(ixleft)); :}
           // luật lỗi: thiếu then
           | IF:i LPAREN expr:c RPAREN:r block:t
-              {: parser.error(Parser.after(rxright), "Thiếu từ khóa 'then' sau điều kiện của if");
+              {: parser.error(Parser.after(rxright), "Missing keyword 'then' after the if condition");
                  RESULT = new If(c, t, null, Parser.pos(ixleft)); :}
           | IF:i LPAREN expr:c RPAREN:r block:t ELSE block:e
-              {: parser.error(Parser.after(rxright), "Thiếu từ khóa 'then' sau điều kiện của if");
+              {: parser.error(Parser.after(rxright), "Missing keyword 'then' after the if condition");
                  RESULT = new If(c, t, e, Parser.pos(ixleft)); :}
           ;
 

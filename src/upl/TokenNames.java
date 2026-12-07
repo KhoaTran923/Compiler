@@ -28,7 +28,7 @@ final class TokenNames {
     private TokenNames() {
     }
 
-    // Tên ngắn gọn của loại token, ví dụ 'begin', ';', định danh.
+    // Tên ngắn gọn của loại token, ví dụ 'begin', ';', identifier.
     static String of(int id) {
         switch (id) {
             case sym.BEGIN:   return "'begin'";
@@ -55,25 +55,25 @@ final class TokenNames {
             case sym.LBRACE:  return "'{'";
             case sym.RBRACE:  return "'}'";
             case sym.SEMI:    return "';'";
-            case sym.ID:      return "định danh";
-            case sym.INT_LIT: return "số nguyên";
-            case sym.EOF:     return "cuối file";
+            case sym.ID:      return "identifier";
+            case sym.INT_LIT: return "integer literal";
+            case sym.EOF:     return "end of file";
             default:          return sym.terminalNames[id];
         }
     }
 
-    // Mô tả một token cụ thể, ví dụ: định danh 'x'.
+    // Mô tả một token cụ thể, ví dụ: identifier 'x'.
     static String describe(Symbol s) {
         if (s.sym == sym.ID) {
-            return "định danh '" + s.value + "'";
+            return "identifier '" + s.value + "'";
         }
         if (s.sym == sym.INT_LIT) {
-            return "số '" + s.value + "'";
+            return "number '" + s.value + "'";
         }
         return of(s.sym);
     }
 
-    // Danh sách token mong đợi, gom nhóm cho dễ đọc thành "câu lệnh", "biểu thức", "toán tử".
+    // Danh sách token mong đợi, gom nhóm cho dễ đọc thành "statement", "expression", "operator".
     static String expected(List<Integer> ids) {
         Set<Integer> rest = new LinkedHashSet<>(ids);
         rest.remove(sym.error);
@@ -82,21 +82,21 @@ final class TokenNames {
         }
         List<String> groups = new ArrayList<>();
         if (rest.containsAll(STMT_START)) {
-            groups.add("câu lệnh");
+            groups.add("statement");
         }
         if (rest.containsAll(EXPR_START)) {
-            groups.add("biểu thức");
+            groups.add("expression");
         }
         if (rest.containsAll(OPERATORS)) {
-            groups.add("toán tử");
+            groups.add("operator");
         }
-        if (groups.contains("câu lệnh")) {
+        if (groups.contains("statement")) {
             rest.removeAll(STMT_START);
         }
-        if (groups.contains("biểu thức")) {
+        if (groups.contains("expression")) {
             rest.removeAll(EXPR_START);
         }
-        if (groups.contains("toán tử")) {
+        if (groups.contains("operator")) {
             rest.removeAll(OPERATORS);
         }
 
@@ -111,6 +111,6 @@ final class TokenNames {
         if (parts.size() == 1) {
             return parts.get(0);
         }
-        return String.join(", ", parts.subList(0, parts.size() - 1)) + " hoặc " + parts.get(parts.size() - 1);
+        return String.join(", ", parts.subList(0, parts.size() - 1)) + " or " + parts.get(parts.size() - 1);
     }
 }

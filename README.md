@@ -32,6 +32,8 @@ Chạy class đã sinh: `java -cp . test01`. Mã thoát: `0` nếu dịch thành
 
 File `.log` gồm năm trường `source`, `status` (`success`/`failed`), `errors`, `symbols`, `tac`. Mỗi lỗi có `code`, `line` (null nếu lỗi không gắn với dòng nào), `message`. `symbols` là null khi còn lỗi từ vựng/cú pháp (chưa phân tích ngữ nghĩa); khi chỉ có lỗi ngữ nghĩa, bảng ký hiệu vẫn được giữ. `tac` là null khi chưa sinh được TAC. Mỗi lệnh TAC là mảng `[op, arg1, arg2, result]`.
 
+Mọi thông báo của trình biên dịch (lỗi, kết quả, hướng dẫn sử dụng, cây AST) đều là tiếng Anh, chỉ dùng ký tự ASCII, nên hiển thị đúng trên console ở mọi bảng mã. Ký tự ngoài ASCII chỉ xuất hiện khi thông báo trích lại chính nội dung file nguồn, ví dụ định danh sai `tổng`.
+
 | Mã lỗi | Giai đoạn |
 |---|---|
 | `LEX` | Phân tích từ vựng |

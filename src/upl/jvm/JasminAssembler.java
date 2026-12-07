@@ -34,13 +34,13 @@ public final class JasminAssembler {
                     .invoke(classFile, new StringReader(source), fileName, false);
             int errors = (Integer) type.getMethod("errorCount").invoke(classFile);
             if (errors > 0) {
-                throw new IllegalStateException("Jasmin báo " + errors + " lỗi khi dịch " + fileName);
+                throw new IllegalStateException("Jasmin reported " + errors + " error(s) while assembling " + fileName);
             }
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             type.getMethod("write", OutputStream.class).invoke(classFile, bytes);
             return bytes.toByteArray();
         } catch (InvocationTargetException e) {
-            throw new IllegalStateException("Jasmin không dịch được " + fileName + ": " + e.getCause(), e.getCause());
+            throw new IllegalStateException("Jasmin could not assemble " + fileName + ": " + e.getCause(), e.getCause());
         }
     }
 
@@ -53,7 +53,7 @@ public final class JasminAssembler {
                 // upl.jar mang sẵn một bản jasmin-2.4.jar bên trong, nên vẫn dịch được khi upl.jar được chép đi một mình
                 InputStream bundled = JasminAssembler.class.getResourceAsStream(BUNDLED_JAR);
                 if (bundled == null) {
-                    throw new IllegalStateException("Không tìm thấy " + jar + " (Jasmin 2.4, cần để sinh file .class)");
+                    throw new IllegalStateException("Cannot find " + jar + " (Jasmin 2.4 is required to generate .class files)");
                 }
                 loader = new BundledJarLoader(bundled);
             }

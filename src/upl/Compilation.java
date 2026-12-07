@@ -74,7 +74,7 @@ final class Compilation {
 
     private void compile() {
         if (!Files.isRegularFile(source)) {
-            diag.report(Kind.OTHER, "Không tìm thấy file nguồn " + source);
+            diag.report(Kind.OTHER, "Source file not found: " + source);
             return;
         }
         if (clashesWithSource() || !removeOldOutputs()) {
@@ -114,7 +114,7 @@ final class Compilation {
             Program ast = parser.parseProgram();
             // parser chỉ trả về AST chưa hoàn chỉnh sau khi đã báo lỗi cú pháp; còn lại là lỗi dựng cây
             if (diag.count() == 0 && !ast.complete()) {
-                diag.report(Kind.AST, "Không dựng được cây AST đầy đủ cho chương trình");
+                diag.report(Kind.AST, "Could not build a complete AST for the program");
             }
             return ast;
         } catch (Throwable e) {
@@ -158,15 +158,15 @@ final class Compilation {
 
     private void failed(Kind kind, Throwable e) {
         if (e instanceof IOException) {
-            diag.report(Kind.OTHER, "Lỗi đọc/ghi file: " + e);
+            diag.report(Kind.OTHER, "File read/write error: " + e);
         } else if (e instanceof StackOverflowError) {
             // các bước phân tích và sinh mã đệ quy theo độ sâu của biểu thức
-            diag.report(kind, "Biểu thức quá dài hoặc lồng nhau quá sâu, trình biên dịch không xử lý được");
+            diag.report(kind, "Expression too long or nested too deeply for the compiler");
         } else if (e instanceof IllegalStateException && e.getMessage() != null) {
             // lỗi có chủ đích của các giai đoạn, ví dụ chương trình vượt giới hạn 64 KB mã lệnh của JVM
             diag.report(kind, e.getMessage());
         } else {
-            diag.report(kind, "Lỗi nội bộ của trình biên dịch: " + e);
+            diag.report(kind, "Internal compiler error: " + e);
         }
     }
 
@@ -176,8 +176,8 @@ final class Compilation {
     private boolean clashesWithSource() {
         for (String ext : List.of(".tac", ".j", ".class", ".log")) {
             if (fileName.equalsIgnoreCase(baseName + ext)) {
-                diag.report(Kind.OTHER, "File nguồn " + fileName + " trùng tên với file kết quả " + baseName + ext
-                        + " (hãy đặt đuôi .upl cho file nguồn)");
+                diag.report(Kind.OTHER, "Source file " + fileName + " has the same name as the output file " + baseName + ext
+                        + " (use the .upl extension for source files)");
                 return true;
             }
         }
@@ -190,7 +190,7 @@ final class Compilation {
             try {
                 Files.deleteIfExists(file);
             } catch (IOException e) {
-                diag.report(Kind.OTHER, "Không xóa được file cũ " + file + ": " + e);
+                diag.report(Kind.OTHER, "Cannot delete the old output file " + file + ": " + e);
                 return false;
             }
         }
@@ -203,7 +203,7 @@ final class Compilation {
             written.add(file);
             return true;
         } catch (IOException e) {
-            diag.report(Kind.OTHER, "Không ghi được file " + file + ": " + e);
+            diag.report(Kind.OTHER, "Cannot write file " + file + ": " + e);
             return false;
         }
     }
@@ -219,7 +219,7 @@ final class Compilation {
             written.add(logFile);
             return true;
         } catch (IOException e) {
-            out.println("Không ghi được file log " + logFile + ": " + e);
+            out.println("Cannot write log file " + logFile + ": " + e);
             return false;
         }
     }
@@ -227,20 +227,20 @@ final class Compilation {
     private void printSummary(PrintStream out) {
         List<Diagnostic> errors = diag.sorted();
         if (errors.isEmpty()) {
-            out.println("Kết quả: dịch thành công.");
+            out.println("Result: compilation succeeded.");
         } else {
-            out.printf("Kết quả: dịch thất bại, phát hiện %d lỗi%n", errors.size());
+            out.printf("Result: compilation failed with %d error(s)%n", errors.size());
             for (Diagnostic d : errors) {
                 out.println("  [" + d.kind().code + "] " + d);
             }
         }
         if (!written.isEmpty()) {
-            out.println("Đã sinh: " + String.join(", ", written.stream().map(p -> p.getFileName().toString()).toList()));
+            out.println("Generated: " + String.join(", ", written.stream().map(p -> p.getFileName().toString()).toList()));
         }
         if (succeeded()) {
             Path dir = source.toAbsolutePath().getParent();
             String cp = dir.toString().contains(" ") ? "\"" + dir + "\"" : dir.toString();
-            out.println("Chạy bằng lệnh: java -cp " + cp + " " + baseName);
+            out.println("Run with: java -cp " + cp + " " + baseName);
         }
         out.println();
     }

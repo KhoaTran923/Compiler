@@ -62,12 +62,12 @@ public final class FuzzTest {
                     info = SemanticAnalyzer.analyze(ast, diag);
                 }
             } catch (Throwable t) {
-                fail(seed, source, "trình biên dịch bị crash khi phân tích: " + t);
+                fail(seed, source, "the compiler crashed during analysis: " + t);
                 return;
             }
             if (diag.count() > 0) {
                 if (!mutate) {
-                    fail(seed, source, "chương trình sinh ra lại có lỗi: " + diag.sorted());
+                    fail(seed, source, "a generated program has errors: " + diag.sorted());
                     return;
                 }
                 rejected++;
@@ -92,34 +92,34 @@ public final class FuzzTest {
                 maxLocals = Math.max(maxLocals, jasmin.maxLocals());
                 jvmOutput = runOnJvm(JasminAssembler.assemble(jasmin.text(), "Fuzz.j"), "Fuzz");
             } catch (Throwable t) {
-                fail(seed, source + (jasmin == null ? "" : "\n" + jasmin.text()), "lỗi khi sinh hoặc chạy mã: " + t);
+                fail(seed, source + (jasmin == null ? "" : "\n" + jasmin.text()), "error while generating or running code: " + t);
                 return;
             }
             if (!expected.equals(tacOutput)) {
-                fail(seed, source, "output khác nhau\n  AST: " + expected + "\n  TAC: " + tacOutput);
+                fail(seed, source, "outputs differ\n  AST: " + expected + "\n  TAC: " + tacOutput);
                 return;
             }
             if (!expected.equals(jvmOutput)) {
-                fail(seed, source + "\n" + jasmin.text(), "output khác nhau\n  AST: " + expected + "\n  JVM: " + jvmOutput);
+                fail(seed, source + "\n" + jasmin.text(), "outputs differ\n  AST: " + expected + "\n  JVM: " + jvmOutput);
                 return;
             }
             compared++;
         }
 
-        System.out.printf("Đã kiểm thử %d chương trình (seed %d..%d)%s%s.%n", count, firstSeed, firstSeed + count - 1,
-                mutate ? " đã bị làm hỏng ngẫu nhiên" : "", far ? ", mọi lệnh nhảy dùng dạng nhảy xa" : "");
+        System.out.printf("Tested %d programs (seeds %d..%d)%s%s.%n", count, firstSeed, firstSeed + count - 1,
+                mutate ? ", randomly mutated" : "", far ? ", every jump in far form" : "");
         if (mutate) {
-            System.out.printf("  %d chương trình bị từ chối với thông báo lỗi (không có trường hợp nào bị crash)%n", rejected);
+            System.out.printf("  %d programs rejected with error messages (no crashes)%n", rejected);
         }
-        System.out.printf("  %d chương trình chạy được: output TAC và JVM khớp bộ thông dịch AST ở mọi chương trình%n", compared);
+        System.out.printf("  %d programs ran: TAC and JVM output match the AST interpreter for every program%n", compared);
         if (skipped > 0) {
-            System.out.printf("  %d chương trình bỏ qua vì chạy quá lâu%n", skipped);
+            System.out.printf("  %d programs skipped because they ran too long%n", skipped);
         }
-        System.out.printf("  tổng %d lệnh TAC; .limit stack lớn nhất %d, .limit locals lớn nhất %d%n", quads, maxStack, maxLocals);
+        System.out.printf("  %d TAC instructions in total; largest .limit stack %d, largest .limit locals %d%n", quads, maxStack, maxLocals);
     }
 
     private static void fail(long seed, String source, String message) {
-        System.out.println("THẤT BẠI ở seed " + seed + ": " + message);
+        System.out.println("FAILED at seed " + seed + ": " + message);
         System.out.println(source);
         System.exit(1);
     }
@@ -133,18 +133,18 @@ public final class FuzzTest {
         List<String> output = runOnJvm(JasminAssembler.assemble(
                 JasminGenerator.generate(tac(far), "Far", "far.upl").text(), "Far.j"), "Far");
         if (!output.equals(List.of("0", "1"))) {
-            fail(0, far, "chương trình có nhánh dài hơn 32 KB in sai: " + output);
+            fail(0, far, "program with a branch longer than 32 KB printed wrong output: " + output);
         }
         String huge = "begin\n    int s = 0;\n" + "print(s); ".repeat(10000) + "\nend\n";
         try {
             JasminGenerator.generate(tac(huge), "Huge", "huge.upl");
-            fail(0, "(10000 lệnh print)", "chương trình có mã dài hơn 64 KB không bị từ chối");
+            fail(0, "(10000 print statements)", "program with more than 64 KB of code was not rejected");
         } catch (IllegalStateException e) {
-            if (!e.getMessage().contains("quá lớn")) {
+            if (!e.getMessage().contains("too large")) {
                 throw e;
             }
         }
-        System.out.println("Chương trình lớn: nhánh dài hơn 32 KB chạy đúng; mã dài hơn 64 KB bị từ chối với thông báo rõ ràng.");
+        System.out.println("Large programs: branches longer than 32 KB run correctly; code larger than 64 KB is rejected with a clear message.");
     }
 
     // Phân tích một chương trình phải hợp lệ rồi sinh TAC.
@@ -154,7 +154,7 @@ public final class FuzzTest {
         Program ast = new Parser(new Lexer(new StringReader(source), factory, diag), factory, diag).parseProgram();
         SemanticInfo info = diag.count() == 0 ? SemanticAnalyzer.analyze(ast, diag) : null;
         if (diag.count() > 0) {
-            throw new IllegalStateException("chương trình có lỗi: " + diag.sorted());
+            throw new IllegalStateException("the program has errors: " + diag.sorted());
         }
         return TacGenerator.generate(ast, info);
     }
@@ -465,7 +465,7 @@ public final class FuzzTest {
                 }
                 env.pop();
             } else {
-                throw new IllegalStateException("Câu lệnh không xác định: " + s);
+                throw new IllegalStateException("Unknown statement: " + s);
             }
         }
 
@@ -476,7 +476,7 @@ public final class FuzzTest {
                     return scope;
                 }
             }
-            throw new IllegalStateException("Biến chưa khai báo: " + name);
+            throw new IllegalStateException("Undeclared variable: " + name);
         }
 
         private Object eval(Expr e) {

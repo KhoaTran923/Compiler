@@ -59,7 +59,7 @@ public final class TacGenerator {
         } else if (s instanceof For f) {
             forStmt(f);
         } else {
-            throw new IllegalStateException("Không sinh mã cho chương trình còn lỗi: " + s);
+            throw new IllegalStateException("Cannot generate code for a program that still has errors: " + s);
         }
     }
 

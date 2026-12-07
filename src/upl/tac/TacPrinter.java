@@ -39,13 +39,13 @@ public final class TacPrinter {
 
     // Đầu ra bắt đầu bằng danh sách biến và biến tạm kèm kiểu, viết dưới dạng comment.
     private static void declarations(TacProgram program, StringBuilder sb) {
-        wrap(sb, "// biến:     ", program.variables().stream().map(s -> s.id() + ": " + s.type().keyword).toList());
-        wrap(sb, "// biến tạm: ", program.temps().stream().map(t -> t + ": " + t.type().keyword).toList());
+        wrap(sb, "// variables:   ", program.variables().stream().map(s -> s.id() + ": " + s.type().keyword).toList());
+        wrap(sb, "// temporaries: ", program.temps().stream().map(t -> t + ": " + t.type().keyword).toList());
     }
 
     private static void wrap(StringBuilder sb, String prefix, List<String> items) {
         if (items.isEmpty()) {
-            sb.append(prefix).append("(không có)\n");
+            sb.append(prefix).append("(none)\n");
             return;
         }
         StringBuilder line = new StringBuilder(prefix);

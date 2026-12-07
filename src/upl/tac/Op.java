@@ -50,7 +50,7 @@ public enum Op {
             case GT -> IF_GT;
             case GE -> IF_GE;
             case EQ -> IF_EQ;
-            default -> throw new IllegalArgumentException("Không phải phép so sánh: " + op);
+            default -> throw new IllegalArgumentException("Not a comparison operator: " + op);
         };
     }
 
@@ -63,7 +63,7 @@ public enum Op {
             case IF_LT -> IF_GE;
             case IF_EQ -> IF_NE;
             case IF_NE -> IF_EQ;
-            default -> throw new IllegalArgumentException("Không phải lệnh nhảy so sánh: " + this);
+            default -> throw new IllegalArgumentException("Not a comparison jump: " + this);
         };
     }
 }

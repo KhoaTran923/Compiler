@@ -10,7 +10,7 @@ public record SemanticInfo(SymbolTable table, Map<Node, Symbol> bindings) {
     public Symbol symbolOf(Node node) {
         Symbol symbol = bindings.get(node);
         if (symbol == null) {
-            throw new IllegalStateException("Nút chưa được gắn với biến nào: " + node);
+            throw new IllegalStateException("AST node is not bound to any variable: " + node);
         }
         return symbol;
     }

@@ -34,27 +34,27 @@ final class StackAnalyzer {
             int d = depth[i];
             if (insn.kind() == Insn.Kind.OP) {
                 if (d < insn.pop()) {
-                    throw new IllegalStateException("Lệnh " + insn.text() + " lấy " + insn.pop()
-                            + " giá trị khi stack chỉ có " + d);
+                    throw new IllegalStateException("Instruction " + insn.text() + " pops " + insn.pop()
+                            + " value(s) but the stack holds only " + d);
                 }
                 d = d - insn.pop() + insn.push();
                 max = Math.max(max, d);
                 if (insn.isJump()) {
                     Integer target = labels.get(insn.arg());
                     if (target == null) {
-                        throw new IllegalStateException("Không có nhãn " + insn.arg());
+                        throw new IllegalStateException("Undefined label " + insn.arg());
                     }
                     reach(target, d, depth, work);
                 }
                 if (insn.text().equals("return") && d != 0) {
-                    throw new IllegalStateException("Stack còn " + d + " giá trị khi return");
+                    throw new IllegalStateException("The stack still holds " + d + " value(s) at return");
                 }
                 if (insn.endsFlow()) {
                     continue;
                 }
             }
             if (i + 1 >= code.size()) {
-                throw new IllegalStateException("Mã chạy quá lệnh cuối của phương thức");
+                throw new IllegalStateException("Execution runs past the last instruction of the method");
             }
             reach(i + 1, d, depth, work);
         }
@@ -66,8 +66,8 @@ final class StackAnalyzer {
             depth[i] = d;
             work.push(i);
         } else if (depth[i] != d) {
-            throw new IllegalStateException("Hai đường đi tới dòng " + i + " có độ sâu stack khác nhau: "
-                    + depth[i] + " và " + d);
+            throw new IllegalStateException("Two paths reach instruction " + i + " with different stack depths: "
+                    + depth[i] + " and " + d);
         }
     }
 }

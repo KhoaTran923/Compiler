@@ -43,9 +43,9 @@ if exist upl.jar del /q upl.jar
 "%JAR%" --create --file upl.jar --main-class upl.Main -C out . -C gen\jar java_cup lib\jasmin-2.4.jar lib\license-jasmin.txt
 if errorlevel 1 goto :fail
 
-echo Build thanh cong.
+echo Build succeeded.
 exit /b 0
 
 :fail
-echo Build THAT BAI.
+echo Build FAILED.
 exit /b 1

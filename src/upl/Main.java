@@ -86,7 +86,7 @@ public final class Main {
             case "--exec" -> ok = forEachFile(rest, file -> exec(file, outDir));
             case "--test" -> ok = runTests(rest, report);
             default -> {
-                out.println("Không có chế độ " + mode);
+                out.println("Unknown mode " + mode);
                 usage();
                 System.exit(2);
                 return;
@@ -96,20 +96,20 @@ public final class Main {
     }
 
     private static void usage() {
-        out.println("Cách dùng (có thể thay file.upl bằng một thư mục chứa các file .upl):");
-        out.println("  java -jar upl.jar file.upl ...   dịch đầy đủ, ghi file.tac, file.j, file.class và file.log (JSON)");
-        out.println("  run file.upl ...                 cạnh file nguồn; mã thoát 0 nếu dịch thành công, 1 nếu có lỗi");
-        out.println("  run --ast file.upl ...           phân tích từ vựng, cú pháp, ngữ nghĩa; in lỗi và AST");
-        out.println("  run --tokens file.upl ...        chỉ chạy bộ phân tích từ vựng, in danh sách token");
-        out.println("  run --symbols file.upl ...       in bảng ký hiệu (các phạm vi và biến)");
-        out.println("  run --tac file.upl ...           in mã trung gian TAC");
-        out.println("  run --quads file.upl ...         in TAC dạng bảng bộ bốn (op, arg1, arg2, result)");
-        out.println("  run --run-tac file.upl ...       chạy TAC bằng bộ thông dịch, in kết quả");
-        out.println("  run --jasmin file.upl ...        in mã Jasmin");
-        out.println("  run --compile file.upl [-d dir]  ghi file .tac, .j, .class vào dir (mặc định build)");
-        out.println("  run --exec file.upl [-d dir]     dịch như --compile rồi chạy file .class trên JVM");
-        out.println("  run --test examples [--report f] chạy toàn bộ ví dụ, so với kết quả mong đợi;");
-        out.println("                                   --report ghi bảng kết quả ra file Markdown f");
+        out.println("Usage (file.upl may be replaced by a directory of .upl files):");
+        out.println("  java -jar upl.jar file.upl ...   compile fully: write file.tac, file.j, file.class and file.log (JSON)");
+        out.println("  run file.upl ...                 next to the source file; exit code 0 on success, 1 on errors");
+        out.println("  run --ast file.upl ...           lexical, syntax and semantic analysis; print errors and the AST");
+        out.println("  run --tokens file.upl ...        run the lexer only and print the tokens");
+        out.println("  run --symbols file.upl ...       print the symbol table (scopes and variables)");
+        out.println("  run --tac file.upl ...           print the three-address code (TAC)");
+        out.println("  run --quads file.upl ...         print the TAC as a quadruple table (op, arg1, arg2, result)");
+        out.println("  run --run-tac file.upl ...       run the TAC with the interpreter and print its output");
+        out.println("  run --jasmin file.upl ...        print the Jasmin assembly code");
+        out.println("  run --compile file.upl [-d dir]  write the .tac, .j and .class files to dir (default: build)");
+        out.println("  run --exec file.upl [-d dir]     compile like --compile, then run the .class file on the JVM");
+        out.println("  run --test examples [--report f] run all examples and compare with the expected results;");
+        out.println("                                   --report writes the result table to the Markdown file f");
     }
 
     // Lấy giá trị của tùy chọn name (ví dụ "-d build") ra khỏi danh sách tham số; không có thì dùng fallback.
@@ -139,7 +139,7 @@ public final class Main {
                 path = Path.of(arg);
             } catch (InvalidPathException e) {
                 // Java trên Windows đọc tham số theo bảng mã ANSI nên chữ có dấu có thể thành '?'
-                out.println("Tên file không hợp lệ: " + arg + " (hãy dùng tên không dấu, hoặc truyền thư mục chứa file)");
+                out.println("Invalid file name: " + arg + " (use a name without accented letters, or pass the directory that contains the file)");
                 ok = false;
                 continue;
             }
@@ -150,7 +150,7 @@ public final class Main {
             } else if (Files.isRegularFile(path)) {
                 ok &= runSafely(action, path);
             } else {
-                out.println("Không tìm thấy file: " + path);
+                out.println("File not found: " + path);
                 ok = false;
             }
         }
@@ -169,7 +169,7 @@ public final class Main {
             try {
                 path = Path.of(arg);
             } catch (InvalidPathException e) {
-                out.println("Tên file không hợp lệ: " + arg + " (hãy dùng tên không dấu, hoặc truyền thư mục chứa file)");
+                out.println("Invalid file name: " + arg + " (use a name without accented letters, or pass the directory that contains the file)");
                 ok = false;
                 continue;
             }
@@ -189,12 +189,12 @@ public final class Main {
         try {
             return action.run(file);
         } catch (IllegalStateException | IOException e) {
-            out.println("Lỗi: " + (e instanceof IOException ? e.toString() : e.getMessage()));
+            out.println("Error: " + (e instanceof IOException ? e.toString() : e.getMessage()));
             out.println();
             return false;
         } catch (StackOverflowError e) {
             // các bước phân tích và sinh mã đệ quy theo độ sâu của biểu thức
-            out.println("Lỗi: biểu thức quá dài hoặc lồng nhau quá sâu, trình biên dịch không xử lý được");
+            out.println("Error: expression too long or nested too deeply for the compiler");
             out.println();
             return false;
         }
@@ -207,7 +207,7 @@ public final class Main {
         }
         Path dir = Path.of(args.get(0));
         if (!Files.exists(dir)) {
-            out.println("Không tìm thấy thư mục: " + dir);
+            out.println("Directory not found: " + dir);
             return false;
         }
         return TestRunner.run(dir, report);
@@ -252,19 +252,19 @@ public final class Main {
     private static void printDiagnostics(Result r) {
         Diagnostics diag = r.diag();
         if (diag.count() == 0) {
-            out.println("Kết quả: chương trình hợp lệ, không có lỗi.");
+            out.println("Result: the program is valid, no errors.");
             return;
         }
-        out.printf("Kết quả: phát hiện %d lỗi (%d lỗi từ vựng, %d lỗi cú pháp, %d lỗi ngữ nghĩa)%n",
+        out.printf("Result: %d error(s) found (%d lexical, %d syntax, %d semantic)%n",
                 diag.count(), diag.count(Diagnostics.Kind.LEXICAL), diag.count(Diagnostics.Kind.SYNTAX),
                 diag.count(Diagnostics.Kind.SEMANTIC));
         diag.print(out);
         if (r.parser().stoppedAt() != null) {
-            out.println("  (Parser không thể phục hồi sau lỗi cuối cùng nên đã dừng;"
-                    + " AST bên dưới chỉ gồm các câu lệnh đọc được trước đó.)");
+            out.println("  (The parser could not recover from the last error and stopped;"
+                    + " the AST below only contains the statements read before it.)");
         }
         if (r.sema() == null) {
-            out.println("  (Chưa phân tích ngữ nghĩa vì chương trình còn lỗi từ vựng hoặc cú pháp.)");
+            out.println("  (Semantic analysis was skipped because the program has lexical or syntax errors.)");
         }
     }
 
@@ -274,7 +274,7 @@ public final class Main {
         int count = 0;
         try (Reader reader = open(file)) {
             Lexer lexer = new Lexer(reader, new ComplexSymbolFactory(), diag);
-            out.printf("%-9s %-9s %s%n", "Vị trí", "Token", "Giá trị");
+            out.printf("%-9s %-9s %s%n", "Position", "Token", "Value");
             out.printf("%-9s %-9s %s%n", "-------", "-------", "-------");
             for (Symbol s = lexer.next_token(); s.sym != sym.EOF; s = lexer.next_token()) {
                 ComplexSymbol c = (ComplexSymbol) s;
@@ -284,7 +284,7 @@ public final class Main {
             }
         }
         out.println();
-        out.printf("Tổng cộng %d token, %d lỗi từ vựng%n", count, diag.count());
+        out.printf("Total: %d token(s), %d lexical error(s)%n", count, diag.count());
         diag.print(out);
         out.println();
         return diag.count() == 0;
@@ -297,7 +297,7 @@ public final class Main {
         if (r.sema() != null) {
             SymbolTable table = r.sema().table();
             out.println();
-            out.printf("Bảng ký hiệu: %d biến, %d phạm vi%n", table.symbols().size(), table.scopeCount());
+            out.printf("Symbol table: %d variable(s), %d scope(s)%n", table.symbols().size(), table.scopeCount());
             out.print(table.print());
         }
         out.println();
@@ -311,7 +311,7 @@ public final class Main {
         Result r = analyze(file);
         if (r.diag().count() > 0) {
             printDiagnostics(r);
-            out.println("Không sinh mã vì chương trình còn lỗi.");
+            out.println("No code was generated because the program has errors.");
             out.println();
             return null;
         }
@@ -338,7 +338,7 @@ public final class Main {
         try {
             TacInterpreter.run(tac, MAX_STEPS).forEach(out::println);
         } catch (IllegalStateException e) {
-            out.println("Lỗi khi chạy TAC: " + e.getMessage());
+            out.println("Error while running the TAC: " + e.getMessage());
             return false;
         }
         out.println();

@@ -89,7 +89,7 @@ final class SlotAllocator {
         if (a instanceof Temp t) {
             return temps.get(t.id());
         }
-        throw new IllegalArgumentException("Hằng không nằm trong slot nào: " + a);
+        throw new IllegalArgumentException("A constant has no local variable slot: " + a);
     }
 
     int maxLocals() {

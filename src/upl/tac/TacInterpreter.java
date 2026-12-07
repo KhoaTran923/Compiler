@@ -38,7 +38,7 @@ public final class TacInterpreter {
         int pc = 0;
         for (long steps = 1; pc < code.size(); steps++) {
             if (steps > maxSteps) {
-                throw new IllegalStateException("TAC chạy quá " + maxSteps + " lệnh, có thể bị lặp vô hạn");
+                throw new IllegalStateException("TAC execution exceeded " + maxSteps + " instructions (possible infinite loop)");
             }
             Quad q = code.get(pc++);
             switch (q.op()) {
@@ -66,7 +66,7 @@ public final class TacInterpreter {
         }
         Integer v = memory.get(a);
         if (v == null) {
-            throw new IllegalStateException("Đọc '" + a + "' khi chưa được gán giá trị");
+            throw new IllegalStateException("'" + a + "' is read before it is assigned a value");
         }
         return v;
     }
@@ -87,7 +87,7 @@ public final class TacInterpreter {
             case IF_LT -> x < y;
             case IF_LE -> x <= y;
             case IF_NE -> x != y;
-            default -> throw new IllegalArgumentException("Không phải lệnh nhảy so sánh: " + op);
+            default -> throw new IllegalArgumentException("Not a comparison jump: " + op);
         };
     }
 

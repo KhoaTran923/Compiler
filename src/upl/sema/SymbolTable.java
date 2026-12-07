@@ -21,7 +21,7 @@ public final class SymbolTable {
     private final List<Symbol> symbols = new ArrayList<>();
 
     public SymbolTable(Pos pos) {
-        root = new Scope(0, "chương trình", pos, null);
+        root = new Scope(0, "program", pos, null);
         current = root;
     }
 
@@ -71,11 +71,11 @@ public final class SymbolTable {
     }
 
     private static void print(Scope scope, String indent, StringBuilder sb) {
-        sb.append(String.format("%sPhạm vi %d: %s [%s], mức %d%n",
+        sb.append(String.format("%sScope %d: %s [%s], depth %d%n",
                 indent, scope.id(), scope.kind(), scope.pos(), scope.depth()));
         String inner = indent + "    ";
         for (Symbol s : scope.symbols()) {
-            sb.append(String.format("%s%-12s %-5s -> %-14s khai báo tại %s%n",
+            sb.append(String.format("%s%-12s %-5s -> %-14s declared at %s%n",
                     inner, s.name(), s.type().keyword, s.id(), s.pos()));
         }
         for (Scope child : scope.children()) {

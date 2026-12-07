@@ -53,13 +53,13 @@ public final class SemanticAnalyzer {
             expr(p.value());  // print nhận cả int lẫn bool
         } else if (s instanceof If i) {
             condition(i.cond(), "if");
-            block(i.thenBlock(), "khối then");
+            block(i.thenBlock(), "then block");
             if (i.elseBlock() != null) {
-                block(i.elseBlock(), "khối else");
+                block(i.elseBlock(), "else block");
             }
         } else if (s instanceof DoWhile d) {
             // điều kiện nằm ngoài khối nên không thấy các biến khai báo trong thân vòng lặp
-            block(d.body(), "khối do-while");
+            block(d.body(), "do-while block");
             condition(d.cond(), "do-while");
         } else if (s instanceof For f) {
             // biến khai báo ở phần khởi tạo chỉ có hiệu lực bên trong câu lệnh for
@@ -73,11 +73,11 @@ public final class SemanticAnalyzer {
             if (f.update() != null) {
                 assign(f.update());
             }
-            block(f.body(), "khối for");
+            block(f.body(), "for block");
             table.exitScope();
         } else if (s instanceof ErrorStmt e) {
             for (Block b : e.recovered()) {
-                block(b, "khối lệnh");
+                block(b, "block");
             }
         }
     }
@@ -89,13 +89,13 @@ public final class SemanticAnalyzer {
             Type t = expr(d.init());
             declaring = null;
             if (t != null && t != d.type()) {
-                error(d.pos(), "Không thể khởi tạo biến '%s' kiểu %s bằng giá trị kiểu %s",
+                error(d.pos(), "Type mismatch: cannot initialize variable '%s' of type %s with a value of type %s",
                         d.name(), d.type().keyword, t.keyword);
             }
         }
         Symbol old = table.current().lookupLocal(d.name());
         if (old != null) {
-            error(d.pos(), "Biến '%s' đã được khai báo trong cùng phạm vi (dòng %d, cột %d)",
+            error(d.pos(), "Variable '%s' is already declared in the same scope (at line %d, column %d)",
                     d.name(), old.pos().line(), old.pos().column());
             return;
         }
@@ -106,12 +106,12 @@ public final class SemanticAnalyzer {
         Type t = expr(a.value());
         Symbol target = table.lookup(a.name());
         if (target == null) {
-            error(a.pos(), "Biến '%s' chưa được khai báo", a.name());
+            error(a.pos(), "Variable '%s' is not declared", a.name());
             return;
         }
         bindings.put(a, target);
         if (t != null && t != target.type()) {
-            error(a.pos(), "Không thể gán giá trị kiểu %s cho biến '%s' kiểu %s",
+            error(a.pos(), "Type mismatch: cannot assign a value of type %s to variable '%s' of type %s",
                     t.keyword, a.name(), target.type().keyword);
         }
     }
@@ -119,7 +119,7 @@ public final class SemanticAnalyzer {
     private void condition(Expr cond, String stmt) {
         Type t = expr(cond);
         if (t != null && t != Type.BOOL) {
-            error(cond.pos(), "Điều kiện của câu lệnh %s phải có kiểu bool, nhưng biểu thức có kiểu %s",
+            error(cond.pos(), "Type mismatch: the condition of the %s statement must have type bool, but it has type %s",
                     stmt, t.keyword);
         }
     }
@@ -148,7 +148,8 @@ public final class SemanticAnalyzer {
                     yield null;
                 }
                 if (left != right) {
-                    error(b.pos(), "Toán tử '==' cần hai vế cùng kiểu, nhưng vế trái có kiểu %s còn vế phải có kiểu %s",
+                    error(b.pos(), "Type mismatch: operator '==' needs operands of the same type, but the left operand has type %s"
+                            + " and the right operand has type %s",
                             left.keyword, right.keyword);
                     yield null;
                 }
@@ -161,9 +162,9 @@ public final class SemanticAnalyzer {
         Symbol symbol = table.lookup(v.name());
         if (symbol == null) {
             if (v.name().equals(declaring)) {
-                error(v.pos(), "Biến '%s' chưa thể dùng trong biểu thức khởi tạo của chính nó", v.name());
+                error(v.pos(), "Variable '%s' cannot be used in its own initializer", v.name());
             } else {
-                error(v.pos(), "Biến '%s' chưa được khai báo", v.name());
+                error(v.pos(), "Variable '%s' is not declared", v.name());
             }
             return null;
         }
@@ -176,11 +177,11 @@ public final class SemanticAnalyzer {
         boolean badLeft = left != null && left != Type.INT;
         boolean badRight = right != null && right != Type.INT;
         if (badLeft && badRight) {
-            error(b.pos(), "Toán tử '%s' chỉ áp dụng cho kiểu int, nhưng cả hai vế có kiểu %s",
+            error(b.pos(), "Type mismatch: operator '%s' only applies to int, but both operands have type %s",
                     b.op().symbol, left.keyword);
         } else if (badLeft || badRight) {
-            error(b.pos(), "Toán tử '%s' chỉ áp dụng cho kiểu int, nhưng vế %s có kiểu %s",
-                    b.op().symbol, badLeft ? "trái" : "phải", (badLeft ? left : right).keyword);
+            error(b.pos(), "Type mismatch: operator '%s' only applies to int, but the %s operand has type %s",
+                    b.op().symbol, badLeft ? "left" : "right", (badLeft ? left : right).keyword);
         }
         return left == Type.INT && right == Type.INT;
     }

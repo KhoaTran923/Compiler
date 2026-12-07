@@ -52,7 +52,7 @@ import java_cup.runtime.Symbol;
     try {
       return token(sym.INT_LIT, Integer.valueOf(yytext()));
     } catch (NumberFormatException e) {
-      error("Hằng số nguyên '" + yytext() + "' vượt quá giới hạn kiểu int (tối đa 2147483647)");
+      error("Integer literal '" + yytext() + "' exceeds the range of type int (maximum 2147483647)");
       return token(sym.INT_LIT, 0);
     }
   }
@@ -60,7 +60,7 @@ import java_cup.runtime.Symbol;
 
 %eofval{
   if (yystate() == COMMENT) {
-    diag.lexical(commentStart, "Comment nhiều dòng chưa được đóng (thiếu '*/')");
+    diag.lexical(commentStart, "Unterminated multi-line comment (missing '*/')");
     yybegin(YYINITIAL);  // parser có thể đọc EOF nhiều lần, chỉ báo lỗi một lần
   }
   Location eof = new Location(yyline + 1, yycolumn + 1, (int) yychar);
@@ -118,11 +118,11 @@ IntLiteral      = {Digit}+
 
   // định danh và hằng số; id sai vẫn trả về ID để parser không báo lỗi dây chuyền
   {Identifier}      { return token(sym.ID); }
-  {BadIdentifier}   { error("Định danh '" + yytext() + "' không hợp lệ: chữ số chỉ được đứng ở cuối định danh");
+  {BadIdentifier}   { error("Invalid identifier '" + yytext() + "': digits may only appear at the end of an identifier");
                       return token(sym.ID); }
-  {DigitIdentifier} { error("Định danh '" + yytext() + "' không hợp lệ: định danh phải bắt đầu bằng chữ cái");
+  {DigitIdentifier} { error("Invalid identifier '" + yytext() + "': an identifier must start with a letter");
                       return token(sym.ID); }
-  {OtherIdentifier} { error("Định danh '" + yytext() + "' không hợp lệ: chỉ được dùng chữ cái a-z, A-Z và chữ số");
+  {OtherIdentifier} { error("Invalid identifier '" + yytext() + "': only letters a-z, A-Z and digits are allowed");
                       return token(sym.ID); }
   {IntLiteral}      { return integer(); }
 
@@ -134,7 +134,7 @@ IntLiteral      = {Digit}+
 
   // toán tử thường gặp nhưng UPL không có: báo lỗi rồi bỏ qua
   "<=" | "<" | "!=" | "-" | "/" | "%" | "&&" | "||" | "!"
-                    { error("Toán tử '" + yytext() + "' không có trong UPL (chỉ có +, *, >, >=, ==)"); }
+                    { error("Operator '" + yytext() + "' is not part of UPL (only +, *, >, >=, == are supported)"); }
 }
 
 // bên trong comment nhiều dòng: bỏ qua mọi ký tự cho tới dấu đóng comment
@@ -145,4 +145,4 @@ IntLiteral      = {Digit}+
 }
 
 // mọi ký tự còn lại là ký tự lạ
-[^]                 { error("Ký tự không hợp lệ '" + yytext() + "'"); }
+[^]                 { error("Invalid character '" + yytext() + "'"); }

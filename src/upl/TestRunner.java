@@ -40,11 +40,11 @@ final class TestRunner {
     private static final Map<String, String> GROUPS = new LinkedHashMap<>();
 
     static {
-        GROUPS.put("lexer_errors", "Lỗi từ vựng");
-        GROUPS.put("syntax_errors", "Lỗi cú pháp");
-        GROUPS.put("semantic_errors", "Lỗi ngữ nghĩa");
-        GROUPS.put("valid", "Chương trình đúng (chạy bằng bộ thông dịch TAC và trên JVM)");
-        GROUPS.put("large", "Chương trình lớn (giới hạn kích thước mã của JVM)");
+        GROUPS.put("lexer_errors", "Lexical errors");
+        GROUPS.put("syntax_errors", "Syntax errors");
+        GROUPS.put("semantic_errors", "Semantic errors");
+        GROUPS.put("valid", "Valid programs (run by the TAC interpreter and on the JVM)");
+        GROUPS.put("large", "Large programs (JVM code size limits)");
     }
 
     // Kết quả kiểm thử một file; tacOutput, jvmOutput là null nếu không chạy.
@@ -70,7 +70,7 @@ final class TestRunner {
             for (Path file : files) {
                 Outcome o = check(file, classDir);
                 outcomes.add(o);
-                out.printf("[%s] %-48s %s%n", o.passed() ? "ĐẠT " : "SAI ", dir.relativize(file), summary(o));
+                out.printf("[%s] %-48s %s%n", o.passed() ? "PASS" : "FAIL", dir.relativize(file), summary(o));
                 if (!o.passed()) {
                     o.problems().forEach(p -> out.println("       " + p));
                     o.diagnostics().forEach(d -> out.println("  " + d));
@@ -84,10 +84,10 @@ final class TestRunner {
             }
         }
         long passed = outcomes.stream().filter(Outcome::passed).count();
-        out.printf("%nKết quả: %d/%d file đạt%n", passed, files.size());
+        out.printf("%nResult: %d/%d files passed%n", passed, files.size());
         if (report != null) {
             writeReport(dir, report, outcomes);
-            out.println("Đã ghi bảng kết quả vào " + report);
+            out.println("Result table written to " + report);
         }
         return passed == files.size();
     }
@@ -101,10 +101,10 @@ final class TestRunner {
         List<String> expectedOutput = expectedOutput(text);
         List<String> problems = new ArrayList<>();
         if (diagnostics.size() != expectedErrors) {
-            problems.add("số lỗi khác mong đợi");
+            problems.add("error count differs from the expected count");
         }
         if (expectedLines != null && !expectedLines.equals(lines(diagnostics))) {
-            problems.add("dòng lỗi mong đợi " + expectedLines + ", thực tế " + lines(diagnostics));
+            problems.add("expected error lines " + expectedLines + ", actual " + lines(diagnostics));
         }
         List<String> tacOutput = null;
         List<String> jvmOutput = null;
@@ -118,12 +118,12 @@ final class TestRunner {
     }
 
     private static String summary(Outcome o) {
-        StringBuilder s = new StringBuilder(String.format("mong đợi %d lỗi, thực tế %d", o.expectedErrors(), o.diagnostics().size()));
+        StringBuilder s = new StringBuilder(String.format("expected %d error(s), actual %d", o.expectedErrors(), o.diagnostics().size()));
         if (o.expectedLines() != null && o.passed()) {
-            s.append(", đúng dòng");
+            s.append(", lines match");
         }
         if (o.expectedOutput() != null && o.passed()) {
-            s.append(String.format("; output TAC và JVM khớp (%d giá trị)", o.expectedOutput().size()));
+            s.append(String.format("; TAC and JVM output match (%d value(s))", o.expectedOutput().size()));
         }
         return s.toString();
     }
@@ -137,11 +137,11 @@ final class TestRunner {
         try {
             List<String> got = source.get();
             if (!got.equals(expected)) {
-                problems.add("output " + what + " mong đợi " + expected + ", thực tế " + got);
+                problems.add("expected " + what + " output " + expected + ", actual " + got);
             }
             return got;
         } catch (Exception e) {
-            problems.add("lỗi khi chạy " + what + ": " + e.getMessage());
+            problems.add("error while running " + what + ": " + e.getMessage());
             return null;
         }
     }
@@ -152,7 +152,7 @@ final class TestRunner {
         Files.write(classDir.resolve(name + ".class"), bytes);
         JvmRunner.Output o = JvmRunner.run(classDir, name, JVM_TIMEOUT);
         if (o.exitCode() != 0) {
-            throw new IllegalStateException("JVM kết thúc với mã " + o.exitCode() + ": " + String.join(" | ", o.lines()));
+            throw new IllegalStateException("JVM exited with code " + o.exitCode() + ": " + String.join(" | ", o.lines()));
         }
         return o.lines();
     }
@@ -241,11 +241,11 @@ final class TestRunner {
     private static void writeReport(Path dir, Path report, List<Outcome> outcomes) throws IOException {
         long passed = outcomes.stream().filter(Outcome::passed).count();
         StringBuilder md = new StringBuilder();
-        md.append("# Kết quả kiểm thử trình biên dịch UPL\n\n");
-        md.append(String.format("Sinh bởi lệnh `run.bat --test %s --report %s` ngày %s. Kết quả: **%d/%d file đạt**.\n\n",
+        md.append("# UPL compiler test results\n\n");
+        md.append(String.format("Generated by `run.bat --test %s --report %s` on %s. Result: **%d/%d files passed**.\n\n",
                 dir, report, LocalDate.now(), passed, outcomes.size()));
-        md.append("Chương trình đúng được chạy hai lần: thông dịch TAC và chạy file `.class` sinh ra trên JVM. ");
-        md.append("Cả hai output phải khớp output mong đợi ghi trong file.\n");
+        md.append("Valid programs are run twice: by interpreting the TAC and by running the generated `.class` file on the JVM. ");
+        md.append("Both outputs must match the expected output written in the file.\n");
 
         Map<String, List<Outcome>> byGroup = new LinkedHashMap<>();
         GROUPS.keySet().forEach(g -> byGroup.put(g, new ArrayList<>()));
@@ -259,20 +259,20 @@ final class TestRunner {
             md.append("\n## ").append(GROUPS.getOrDefault(e.getKey(), e.getKey())).append("\n\n");
             boolean runs = e.getValue().stream().anyMatch(o -> o.expectedOutput() != null);
             if (runs) {
-                md.append("| File | Nội dung kiểm tra | Output mong đợi | Output thực tế | Kết quả |\n");
+                md.append("| File | What is tested | Expected output | Actual output | Result |\n");
             } else {
-                md.append("| File | Nội dung kiểm tra | Lỗi mong đợi | Lỗi thực tế | Kết quả |\n");
+                md.append("| File | What is tested | Expected errors | Actual errors | Result |\n");
             }
             md.append("|---|---|---|---|---|\n");
             for (Outcome o : e.getValue()) {
                 String expected = runs ? values(o.expectedOutput()) : errors(o.expectedErrors(), o.expectedLines());
                 String actual = runs ? actualOutput(o) : errors(o.diagnostics().size(), lines(o.diagnostics()));
                 md.append(String.format("| `%s` | %s | %s | %s | %s |\n", o.file().getFileName(), cell(o.description()),
-                        cell(expected), cell(actual), o.passed() ? "Đạt" : "**Sai**"));
+                        cell(expected), cell(actual), o.passed() ? "Pass" : "**Fail**"));
             }
         }
 
-        md.append("\n## Chi tiết các lỗi được báo\n");
+        md.append("\n## Reported errors\n");
         for (Outcome o : outcomes) {
             if (o.diagnostics().isEmpty()) {
                 continue;
@@ -295,17 +295,17 @@ final class TestRunner {
 
     private static String errors(int count, List<Integer> lines) {
         if (count == 0) {
-            return "không có lỗi";
+            return "no errors";
         }
-        String s = count + " lỗi";
+        String s = count + " error(s)";
         if (lines != null) {
-            s += " (dòng " + String.join(", ", lines.stream().map(String::valueOf).toList()) + ")";
+            s += " (lines " + String.join(", ", lines.stream().map(String::valueOf).toList()) + ")";
         }
         return s;
     }
 
     private static String values(List<String> values) {
-        return values == null ? "" : values.isEmpty() ? "(không in gì)" : String.join(" ", values);
+        return values == null ? "" : values.isEmpty() ? "(prints nothing)" : String.join(" ", values);
     }
 
     private static String actualOutput(Outcome o) {
@@ -313,10 +313,10 @@ final class TestRunner {
             return errors(o.diagnostics().size(), lines(o.diagnostics()));
         }
         if (o.tacOutput() != null && o.tacOutput().equals(o.jvmOutput())) {
-            return "TAC và JVM: " + values(o.tacOutput());
+            return "TAC and JVM: " + values(o.tacOutput());
         }
-        return "TAC: " + (o.tacOutput() == null ? "lỗi khi chạy" : values(o.tacOutput()))
-                + "<br>JVM: " + (o.jvmOutput() == null ? "lỗi khi chạy" : values(o.jvmOutput()));
+        return "TAC: " + (o.tacOutput() == null ? "run failed" : values(o.tacOutput()))
+                + "<br>JVM: " + (o.jvmOutput() == null ? "run failed" : values(o.jvmOutput()));
     }
 
     private static String cell(String s) {

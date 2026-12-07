@@ -14,14 +14,14 @@ import upl.ast.Ast.Pos;
 public final class Diagnostics {
 
     public enum Kind {
-        LEXICAL("LEX", "Lỗi từ vựng"),
-        SYNTAX("SYN", "Lỗi cú pháp"),
-        AST("AST", "Lỗi dựng AST"),
-        SEMANTIC("SEM", "Lỗi ngữ nghĩa"),
-        TAC("TAC", "Lỗi sinh mã trung gian"),
-        JVM("JVM", "Lỗi sinh Java bytecode"),
-        OPTIMIZATION("OPT", "Lỗi tối ưu hóa"),  // dự phòng: trình biên dịch chưa có bước tối ưu
-        OTHER("OTH", "Lỗi khác");
+        LEXICAL("LEX", "Lexical error"),
+        SYNTAX("SYN", "Syntax error"),
+        AST("AST", "AST construction error"),
+        SEMANTIC("SEM", "Semantic error"),
+        TAC("TAC", "TAC generation error"),
+        JVM("JVM", "Java bytecode generation error"),
+        OPTIMIZATION("OPT", "Optimization error"),  // dự phòng: trình biên dịch chưa có bước tối ưu
+        OTHER("OTH", "Other error");
 
         public final String code;
         final String label;
@@ -39,7 +39,7 @@ public final class Diagnostics {
             if (line == 0) {
                 return kind.label + ": " + message;
             }
-            return String.format("%s [dòng %d, cột %d]: %s", kind.label, line, column, message);
+            return String.format("%s [line %d, column %d]: %s", kind.label, line, column, message);
         }
     }
 

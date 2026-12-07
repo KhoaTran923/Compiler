@@ -24,7 +24,7 @@ public final class AstPrinter {
 
     private void write(Node node, String role, String indent, boolean last, boolean root) {
         if (!root) {
-            out.append(indent).append(last ? "└── " : "├── ");
+            out.append(indent).append(last ? "`-- " : "|-- ");
         }
         if (role != null) {
             out.append(role).append(": ");
@@ -35,7 +35,7 @@ public final class AstPrinter {
         }
         out.append('\n');
 
-        String childIndent = root ? "" : indent + (last ? "    " : "│   ");
+        String childIndent = root ? "" : indent + (last ? "    " : "|   ");
         List<Child> children = children(node);
         for (int i = 0; i < children.size(); i++) {
             Child c = children.get(i);
@@ -45,10 +45,10 @@ public final class AstPrinter {
 
     private static String label(Node node) {
         if (node instanceof Program p) {
-            return p.complete() ? "Program" : "Program (chưa hoàn chỉnh: parser dừng sớm do lỗi)";
+            return p.complete() ? "Program" : "Program (incomplete: the parser stopped early because of errors)";
         }
         if (node instanceof Block b) {
-            return b.body().isEmpty() ? "Block (rỗng)" : "Block";
+            return b.body().isEmpty() ? "Block (empty)" : "Block";
         }
         if (node instanceof VarDecl d) {
             return "VarDecl " + d.type().keyword + " " + d.name();
@@ -69,7 +69,7 @@ public final class AstPrinter {
             return "For";
         }
         if (node instanceof ErrorStmt) {
-            return "ErrorStmt (đoạn lỗi đã bị bỏ qua)";
+            return "ErrorStmt (erroneous code skipped)";
         }
         if (node instanceof Binary b) {
             return "Binary " + b.op().symbol;
@@ -83,7 +83,7 @@ public final class AstPrinter {
         if (node instanceof Var v) {
             return "Var " + v.name();
         }
-        throw new IllegalArgumentException("Nút AST không xác định: " + node);
+        throw new IllegalArgumentException("Unknown AST node: " + node);
     }
 
     private static List<Child> children(Node node) {
@@ -111,7 +111,7 @@ public final class AstPrinter {
             add(cs, "update", f.update());
             add(cs, "body", f.body());
         } else if (node instanceof ErrorStmt e) {
-            e.recovered().forEach(b -> add(cs, "đọc tiếp", b));
+            e.recovered().forEach(b -> add(cs, "recovered", b));
         } else if (node instanceof Binary b) {
             add(cs, null, b.left());
             add(cs, null, b.right());

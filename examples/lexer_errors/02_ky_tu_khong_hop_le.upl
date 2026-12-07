@@ -1,0 +1,10 @@
+// expect-errors: 6
+// Ký tự / toán tử không thuộc UPL. Lexer báo lỗi, bỏ qua ký tự đó và đọc tiếp.
+begin
+    int so_luong = 5;   // lỗi: định danh không được chứa '_'
+    int tổng = 0;       // lỗi: định danh không được chứa chữ có dấu
+    int gia = 10;
+    int tien = gia * 2 @;   // lỗi: '@'
+    bool b = gia <= 3;  // lỗi từ vựng: UPL không có '<=' (kéo theo 1 lỗi cú pháp: "gia 3")
+    print(tien);#       // lỗi: '#'
+end

@@ -1,0 +1,14 @@
+// expect-output: 2520
+// Kiểm tra độ ưu tiên và tính kết hợp của các phép toán:
+//   *  >  +  >  (> và >=)  >  ==
+begin
+    int a = 1 + 2 * 3;          // 1 + (2 * 3)
+    int b = (1 + 2) * 3;        // dấu ngoặc đổi thứ tự tính
+    int c = 1 + 2 + 3;          // kết hợp trái: (1 + 2) + 3
+    int d = 2 * 3 * 4;          // kết hợp trái: (2 * 3) * 4
+    bool e = a + 1 > b * 2;     // (a + 1) > (b * 2)
+    bool f = a >= b == c > d;   // (a >= b) == (c > d)
+    bool g = true == false;
+    int h = ((a));
+    print(a * (b + c) * d);
+end

@@ -1,0 +1,21 @@
+// expect-errors: 7
+// expect-lines: 5 6 10 14 17 18 19
+// Dùng biến chưa khai báo hoặc đã ra khỏi phạm vi của nó
+begin
+    int a = b + 1;              // b chưa khai báo
+    c = 5;                      // gán cho biến chưa khai báo
+    if (a > 0) then {
+        int trong = 1;
+    }
+    print(trong);               // trong chỉ có hiệu lực trong khối then
+    for (int i = 0; 3 > i; i = i + 1) {
+        print(i);
+    }
+    print(i);                   // i chỉ có hiệu lực trong câu lệnh for
+    do {
+        int dem = 1;
+    } while (dem > 0);          // điều kiện nằm ngoài khối do nên không thấy dem
+    int x = x + 1;              // x chưa có hiệu lực trong biểu thức khởi tạo của chính nó
+    print(sau);                 // dùng trước khi khai báo
+    int sau = 2;
+end

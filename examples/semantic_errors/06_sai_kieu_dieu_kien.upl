@@ -1,0 +1,24 @@
+// expect-errors: 5
+// expect-lines: 6 9 16 17 19
+// Điều kiện của if, do-while và for phải có kiểu bool
+begin
+    int n = 3;
+    if (n) then {
+        print(n);
+    }
+    if (n + 1) then {
+        print(1);
+    } else {
+        print(2);
+    }
+    do {
+        n = n + 1;
+    } while (n * 2);
+    for (int i = 0; i; i = i + 1) {
+    }
+    for (; 1; ) {
+    }
+    if (n > 2) then {           // hợp lệ
+        print(n);
+    }
+end

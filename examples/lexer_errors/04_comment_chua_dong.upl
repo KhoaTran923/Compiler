@@ -1,0 +1,8 @@
+// expect-errors: 2
+// Comment nhiều dòng không có '*/': lexer báo lỗi tại vị trí mở comment.
+// Phần còn lại của file (kể cả 'end') bị nuốt vào comment nên parser báo thêm thiếu 'end'.
+begin
+    int x = 1;
+    /* comment này quên đóng
+    print(x);
+end

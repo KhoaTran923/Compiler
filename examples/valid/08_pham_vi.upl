@@ -1,0 +1,31 @@
+// expect-output: 15 30 1 100 101 5 6 2 7 true
+// Phạm vi: khối con được khai báo lại tên của khối cha (che biến ngoài), các khối anh em dùng chung một tên
+begin
+    int x = 1;
+    bool ok = true;
+    if (ok) then {
+        int x = 10;                 // x mới che x ở ngoài
+        x = x + 5;
+        print(x);                   // 15
+        int y = x * 2;
+        print(y);                   // 30
+    } else {
+        bool x = false;             // khối anh em, x khác kiểu
+        print(x);
+    }
+    print(x);                       // 1: x ở ngoài không bị đổi
+    for (int i = 0; 2 > i; i = i + 1) {
+        int x = i + 100;            // mỗi vòng lặp khởi tạo lại
+        print(x);                   // 100, 101
+    }
+    for (int i = 5; 7 > i; i = i + 1) {
+        print(i);                   // 5, 6: i của vòng for trước đã hết phạm vi
+    }
+    int y = x + 1;                  // y trong khối then đã hết phạm vi
+    print(y);                       // 2
+    do {
+        int x = 7;
+        print(x);                   // 7
+    } while (false);
+    print(x == 1);                  // true
+end

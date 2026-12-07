@@ -1,0 +1,9 @@
+// expect-errors: 2
+// Nội dung nằm ngoài cặp begin ... end bị bỏ qua, phần bên trong vẫn được phân tích đầy đủ.
+) * then                    // lỗi: rác trước begin
+begin
+    int x = 1;
+    print(x);
+end
+print(x);                   // lỗi: thừa sau end
+x = x + 1;

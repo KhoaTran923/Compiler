@@ -1,0 +1,448 @@
+/*	Parser LALR(1) cho UPL: mỗi luật vừa kiểm tra cú pháp vừa dựng một nút AST.
+	Bắt nhiều lỗi bằng luật lỗi, panic mode với token error và error_recovery() viết lại.
+*/
+package upl;
+
+import java.util.ArrayList;
+import java.util.List;
+import java_cup.runtime.ComplexSymbolFactory;
+import java_cup.runtime.ComplexSymbolFactory.ComplexSymbol;
+import java_cup.runtime.ComplexSymbolFactory.Location;
+import java_cup.runtime.Symbol;
+import upl.ast.Ast.*;
+
+parser code {:
+    private Diagnostics diag;
+    // mọi token đã đọc, để biết vị trí đầu/cuối chương trình
+    private final List<Symbol> tokens = new ArrayList<>();
+    // vị trí lỗi cú pháp gần nhất, gán cho nút ErrorStmt
+    private Location lastErrorAt;
+    // khác null nếu parser không phục hồi được và phải dừng sớm
+    private Location stoppedAt;
+    // các câu lệnh ngoài cùng đã dựng được trước khi dừng sớm
+    private List<Stmt> partialBody;
+    // token được đọc lại sau khi chèn ảo dấu '}' còn thiếu
+    private Symbol pushedBack;
+    // syntax_error đã báo "thiếu '}'" nên error_recovery không báo lặp
+    private boolean missingBraceReported;
+
+    public Parser(Lexer lexer, ComplexSymbolFactory symbolFactory, Diagnostics diag) {
+        super(lexer, symbolFactory);
+        this.diag = diag;
+    }
+
+    // Phân tích cả chương trình; luôn trả về AST (có thể chưa hoàn chỉnh nếu lỗi nặng).
+    public Program parseProgram() throws Exception {
+        Symbol result = parse();
+        if (stoppedAt == null && result != null && result.value instanceof Program p) {
+            return p;
+        }
+        List<Stmt> body = partialBody != null ? partialBody : new ArrayList<>();
+        return new Program(body, false, new Pos(1, 1));
+    }
+
+    public Location stoppedAt() {
+        return stoppedAt;
+    }
+
+    // Đọc đúng 2 token liên tiếp là coi như đã phục hồi (CUP mặc định 3): không bỏ sót lỗi ở dòng kề.
+    @Override
+    protected int error_sync_size() {
+        return 2;
+    }
+
+    @Override
+    public Symbol scan() throws Exception {
+        if (pushedBack != null) {
+            Symbol s = pushedBack;
+            pushedBack = null;
+            return s;
+        }
+        Symbol s = getScanner().next_token();
+        tokens.add(s);
+        return s;
+    }
+
+    @Override
+    public void syntax_error(Symbol cur) {
+        lastErrorAt = cur.sym == sym.EOF ? endOfInput() : left(cur);
+        List<Integer> expectedIds = expected_token_ids();
+        if (expectedIds.size() == 1 && expectedIds.get(0) == sym.EOF) {
+            diag.syntax(lastErrorAt, "Có nội dung thừa sau từ khóa 'end' (chương trình đã kết thúc), phần này bị bỏ qua");
+            return;
+        }
+        Symbol open = openBlock();
+        if (endsProgram(cur) && open != null && expectedIds.contains(sym.RBRACE)) {
+            diag.syntax(lastErrorAt, missingBraceMessage(open));
+            missingBraceReported = true;
+            return;
+        }
+        String found = cur.sym == sym.EOF
+                ? "Gặp cuối file khi chương trình chưa kết thúc"
+                : "Gặp " + TokenNames.describe(cur) + " không đúng chỗ";
+        String expected = TokenNames.expected(expectedIds);
+        diag.syntax(lastErrorAt, expected.isEmpty() ? found : found + "; mong đợi " + expected);
+    }
+
+    /*	Trước khi phục hồi, làm nốt các phép thu gọn "chắc chắn" (chỉ một cách thu gọn, không có phép dịch);
+    	nếu không, với "do { ... } (x > 5);" CUP sẽ phục hồi bên trong khối đã đóng.
+    */
+    @Override
+    @SuppressWarnings("unchecked")
+    protected boolean error_recovery(boolean debug) throws Exception {
+        for (int prod = soleReduction(); prod >= 0; prod = soleReduction()) {
+            Symbol lhs = do_action(prod, this, stack, tos);
+            for (int i = 0; i < production_tab[prod][1]; i++) {
+                stack.pop();
+                tos--;
+            }
+            lhs.parse_state = get_reduce(((Symbol) stack.peek()).parse_state, production_tab[prod][0]);
+            stack.push(lhs);
+            tos++;
+        }
+        // Lỗi trước begin hoặc sau end: không có luật error nào áp dụng được nên tự bỏ qua token thừa.
+        if (stack.size() == 1 || ((Symbol) stack.peek()).value instanceof Program) {
+            return skipUntilAcceptable();
+        }
+        /*	Gặp end hoặc hết file mà còn khối chưa đóng: bỏ câu lệnh đang dở, chèn ảo dấu '}'
+        	rồi đọc lại token hiện tại. Mỗi khối chưa đóng được báo một lỗi.
+        */
+        Symbol open = openBlock();
+        if (endsProgram(cur_token) && open != null) {
+            while (!accepts(sym.RBRACE)) {
+                stack.pop();
+                tos--;
+            }
+            if (!missingBraceReported) {
+                diag.syntax(cur_token.sym == sym.EOF ? endOfInput() : left(cur_token), missingBraceMessage(open));
+            }
+            missingBraceReported = false;
+            pushedBack = cur_token;
+            Location at = left(pushedBack);
+            cur_token = ((ComplexSymbolFactory) getSymbolFactory()).newSymbol("RBRACE", sym.RBRACE, at, at, "}");
+            return true;
+        }
+        return super.error_recovery(debug);
+    }
+
+    // Các token có thể xuất hiện tiếp theo.
+    @Override
+    public List<Integer> expected_token_ids() {
+        List<Integer> ids = new ArrayList<>();
+        short[] row = action_tab[((Symbol) stack.peek()).parse_state];
+        for (int i = 0; i + 1 < row.length; i += 2) {
+            if (row[i] != -1 && row[i + 1] != 0 && accepts(row[i])) {
+                ids.add((int) row[i]);
+            }
+        }
+        return ids;
+    }
+
+    // Mô phỏng trên bản sao ngăn xếp trạng thái: token có được dịch sau các phép thu gọn không.
+    private boolean accepts(int token) {
+        List<Integer> states = new ArrayList<>();
+        for (Object o : stack) {
+            states.add(((Symbol) o).parse_state);
+        }
+        for (;;) {
+            int act = get_action(states.get(states.size() - 1), token);
+            if (act == 0) {
+                return false;
+            }
+            if (act > 0) {
+                return true;
+            }
+            int prod = -act - 1;
+            if (prod == start_production()) {
+                return true;
+            }
+            for (int k = 0; k < production_tab[prod][1]; k++) {
+                states.remove(states.size() - 1);
+            }
+            states.add((int) get_reduce(states.get(states.size() - 1), production_tab[prod][0]));
+        }
+    }
+
+    private static boolean endsProgram(Symbol s) {
+        return s.sym == sym.END || s.sym == sym.EOF;
+    }
+
+    // Token '{' của khối lệnh đang mở gần nhất trên ngăn xếp, hoặc null.
+    private Symbol openBlock() {
+        for (int i = stack.size() - 1; i > 0; i--) {
+            if (stack.get(i) instanceof ComplexSymbol c && "LBRACE".equals(c.getName())) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    private static String missingBraceMessage(Symbol open) {
+        Location at = left(open);
+        return "Thiếu dấu '}' để đóng khối lệnh mở tại dòng " + (at == null ? "?" : at.getLine());
+    }
+
+    // Bỏ qua token cho tới khi trạng thái hiện tại xử lý được token kế tiếp (hoặc hết file).
+    private boolean skipUntilAcceptable() throws Exception {
+        int state = ((Symbol) stack.peek()).parse_state;
+        do {
+            cur_token = scan();
+        } while (cur_token.sym != sym.EOF && get_action(state, cur_token.sym) == 0);
+        return get_action(state, cur_token.sym) != 0;
+    }
+
+    // Số hiệu luật nếu trạng thái đỉnh ngăn xếp chỉ có đúng một phép thu gọn, ngược lại -1.
+    private int soleReduction() {
+        short[] row = action_tab[((Symbol) stack.peek()).parse_state];
+        int prod = -1;
+        for (int i = 0; i + 1 < row.length; i += 2) {
+            int act = row[i + 1];
+            if (act == 0) {
+                continue;               // ô lỗi
+            }
+            if (act > 0) {
+                return -1;              // có phép dịch: không chắc chắn
+            }
+            int p = -act - 1;
+            if (prod != -1 && p != prod) {
+                return -1;              // có nhiều cách thu gọn
+            }
+            prod = p;
+        }
+        return prod == start_production() ? -1 : prod;
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public void unrecovered_syntax_error(Symbol cur) {
+        stoppedAt = left(cur);
+        // Danh sách câu lệnh đầu tiên (tính từ đáy ngăn xếp) là thân chương trình.
+        for (Object o : stack) {
+            if (o instanceof Symbol s && s.value instanceof List<?> list) {
+                partialBody = (List<Stmt>) list;
+                break;
+            }
+        }
+    }
+
+    void error(Location at, String message) {
+        diag.syntax(at, message);
+    }
+
+    Pos errorPos() {
+        return pos(lastErrorAt);
+    }
+
+    // Vị trí ngay sau token cuối cùng (không tính EOF).
+    Location endOfInput() {
+        for (int i = tokens.size() - 1; i >= 0; i--) {
+            if (tokens.get(i).sym != sym.EOF) {
+                return after(right(tokens.get(i)));
+            }
+        }
+        return new Location(1, 1);
+    }
+
+    Location startOfInput() {
+        return tokens.isEmpty() ? new Location(1, 1) : left(tokens.get(0));
+    }
+
+    static Location left(Symbol s) {
+        return s instanceof ComplexSymbol c ? c.xleft : null;
+    }
+
+    static Location right(Symbol s) {
+        return s instanceof ComplexSymbol c ? c.xright : null;
+    }
+
+    // Vị trí ngay sau loc, dùng khi báo "thiếu ...".
+    static Location after(Location loc) {
+        return loc == null ? null : new Location(loc.getLine(), loc.getColumn() + 1);
+    }
+
+    static Pos pos(Location loc) {
+        return loc == null ? new Pos(0, 0) : new Pos(loc.getLine(), loc.getColumn());
+    }
+:}
+
+// Ký hiệu kết thúc
+
+terminal          BEGIN, END, INT, BOOL, IF, THEN, ELSE, DO, WHILE, FOR, PRINT;
+terminal          PLUS, TIMES, GT, GE, EQ, ASSIGN;
+terminal          LPAREN, RPAREN, LBRACE, RBRACE, SEMI;
+terminal String   ID;
+terminal Integer  INT_LIT;
+terminal Boolean  TRUE, FALSE;
+
+// Ký hiệu không kết thúc
+
+non terminal Program     program;
+non terminal List<Stmt>  stmt_list;
+non terminal Stmt        stmt, simple_stmt;
+non terminal VarDecl     var_decl;
+non terminal Type        type;
+non terminal Assign      assign;
+non terminal Print       print_stmt;
+non terminal DoWhile     do_while_stmt;
+non terminal If          if_stmt;
+non terminal For         for_stmt;
+non terminal Stmt        for_init;
+non terminal Expr        for_cond;
+non terminal Assign      for_update;
+non terminal Block       block;
+non terminal Expr        expr, rel_expr, add_expr, mul_expr, primary;
+
+start with program;
+
+// Chương trình
+
+program ::= BEGIN:b stmt_list:l END
+              {: RESULT = new Program(l, true, Parser.pos(bxleft)); :}
+          // luật lỗi: thiếu end, thiếu begin, thiếu cả hai
+          | BEGIN:b stmt_list:l
+              {: parser.error(parser.endOfInput(), "Thiếu từ khóa 'end' ở cuối chương trình");
+                 RESULT = new Program(l, true, Parser.pos(bxleft)); :}
+          | stmt_list:l END
+              {: parser.error(parser.startOfInput(), "Thiếu từ khóa 'begin' ở đầu chương trình");
+                 RESULT = new Program(l, true, new Pos(1, 1)); :}
+          | stmt_list:l
+              {: parser.error(parser.startOfInput(), "Chương trình phải được đặt giữa cặp từ khóa 'begin' ... 'end'");
+                 RESULT = new Program(l, true, new Pos(1, 1)); :}
+          ;
+
+stmt_list ::= stmt_list:l stmt:s
+                {: l.add(s); RESULT = l; :}
+            | // rỗng
+                {: RESULT = new ArrayList<>(); :}
+            ;
+
+// Câu lệnh
+
+stmt ::= simple_stmt:s SEMI
+           {: RESULT = s; :}
+       | if_stmt:s
+           {: RESULT = s; :}
+       | for_stmt:s
+           {: RESULT = s; :}
+       // luật lỗi: thiếu ';'
+       | simple_stmt:s
+           {: parser.error(Parser.after(sxright), "Thiếu dấu ';' ở cuối câu lệnh");
+              RESULT = s; :}
+       // luật lỗi: thừa ';' sau if/for, ví dụ "if (...) then { ... };"
+       | if_stmt:s SEMI:sc
+           {: parser.error(scxleft, "Thừa dấu ';' sau câu lệnh if (if không kết thúc bằng ';')");
+              RESULT = s; :}
+       | for_stmt:s SEMI:sc
+           {: parser.error(scxleft, "Thừa dấu ';' sau câu lệnh for (for không kết thúc bằng ';')");
+              RESULT = s; :}
+       // phục hồi kiểu panic mode
+       | error SEMI
+           {: RESULT = new ErrorStmt(List.of(), parser.errorPos()); :}
+       | error block:b
+           {: RESULT = new ErrorStmt(List.of(b), parser.errorPos()); :}
+       | error block:b1 ELSE block:b2
+           {: RESULT = new ErrorStmt(List.of(b1, b2), parser.errorPos()); :}
+       | error
+           {: RESULT = new ErrorStmt(List.of(), parser.errorPos()); :}
+       ;
+
+// Các câu lệnh kết thúc bằng dấu ';'
+simple_stmt ::= var_decl:s       {: RESULT = s; :}
+              | assign:s         {: RESULT = s; :}
+              | print_stmt:s     {: RESULT = s; :}
+              | do_while_stmt:s  {: RESULT = s; :}
+              ;
+
+var_decl ::= type:t ID:id
+               {: RESULT = new VarDecl(t, id, null, Parser.pos(txleft)); :}
+           | type:t ID:id ASSIGN expr:e
+               {: RESULT = new VarDecl(t, id, e, Parser.pos(txleft)); :}
+           ;
+
+type ::= INT   {: RESULT = Type.INT; :}
+       | BOOL  {: RESULT = Type.BOOL; :}
+       ;
+
+assign ::= ID:id ASSIGN expr:e
+             {: RESULT = new Assign(id, e, Parser.pos(idxleft)); :}
+         ;
+
+print_stmt ::= PRINT:p LPAREN expr:e RPAREN
+                 {: RESULT = new Print(e, Parser.pos(pxleft)); :}
+             ;
+
+do_while_stmt ::= DO:d block:b WHILE LPAREN expr:c RPAREN
+                    {: RESULT = new DoWhile(b, c, Parser.pos(dxleft)); :}
+                ;
+
+if_stmt ::= IF:i LPAREN expr:c RPAREN THEN block:t
+              {: RESULT = new If(c, t, null, Parser.pos(ixleft)); :}
+          | IF:i LPAREN expr:c RPAREN THEN block:t ELSE block:e
+              {: RESULT = new If(c, t, e, Parser.pos(ixleft)); :}
+          // luật lỗi: thiếu then
+          | IF:i LPAREN expr:c RPAREN:r block:t
+              {: parser.error(Parser.after(rxright), "Thiếu từ khóa 'then' sau điều kiện của if");
+                 RESULT = new If(c, t, null, Parser.pos(ixleft)); :}
+          | IF:i LPAREN expr:c RPAREN:r block:t ELSE block:e
+              {: parser.error(Parser.after(rxright), "Thiếu từ khóa 'then' sau điều kiện của if");
+                 RESULT = new If(c, t, e, Parser.pos(ixleft)); :}
+          ;
+
+for_stmt ::= FOR:f LPAREN for_init:i SEMI for_cond:c SEMI for_update:u RPAREN block:b
+               {: RESULT = new For(i, c, u, b, Parser.pos(fxleft)); :}
+           ;
+
+for_init ::= var_decl:s  {: RESULT = s; :}
+           | assign:s    {: RESULT = s; :}
+           |             {: RESULT = null; :}  // rỗng
+           ;
+
+for_cond ::= expr:e      {: RESULT = e; :}
+           |             {: RESULT = null; :}  // rỗng
+           ;
+
+for_update ::= assign:a    {: RESULT = a; :}
+             |             {: RESULT = null; :}  // rỗng
+             ;
+
+block ::= LBRACE:l stmt_list:s RBRACE
+            {: RESULT = new Block(s, Parser.pos(lxleft)); :}
+        ;
+
+// Biểu thức
+/*	Độ ưu tiên tăng dần: ==  <  > >=  <  +  <  *  <  ( )
+	'==', '+', '*' kết hợp trái; '>' và '>=' không kết hợp (a > b > c là lỗi).
+*/
+
+expr ::= expr:l EQ:o rel_expr:r
+           {: RESULT = new Binary(BinOp.EQ, l, r, Parser.pos(oxleft)); :}
+       | rel_expr:e
+           {: RESULT = e; :}
+       ;
+
+rel_expr ::= add_expr:l GT:o add_expr:r
+               {: RESULT = new Binary(BinOp.GT, l, r, Parser.pos(oxleft)); :}
+           | add_expr:l GE:o add_expr:r
+               {: RESULT = new Binary(BinOp.GE, l, r, Parser.pos(oxleft)); :}
+           | add_expr:e
+               {: RESULT = e; :}
+           ;
+
+add_expr ::= add_expr:l PLUS:o mul_expr:r
+               {: RESULT = new Binary(BinOp.ADD, l, r, Parser.pos(oxleft)); :}
+           | mul_expr:e
+               {: RESULT = e; :}
+           ;
+
+mul_expr ::= mul_expr:l TIMES:o primary:r
+               {: RESULT = new Binary(BinOp.MUL, l, r, Parser.pos(oxleft)); :}
+           | primary:e
+               {: RESULT = e; :}
+           ;
+
+primary ::= ID:id                  {: RESULT = new Var(id, Parser.pos(idxleft)); :}
+          | INT_LIT:n              {: RESULT = new IntLit(n, Parser.pos(nxleft)); :}
+          | TRUE:t                 {: RESULT = new BoolLit(true, Parser.pos(txleft)); :}
+          | FALSE:f                {: RESULT = new BoolLit(false, Parser.pos(fxleft)); :}
+          | LPAREN expr:e RPAREN   {: RESULT = e; :}
+          ;

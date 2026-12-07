@@ -1,0 +1,26 @@
+// expect-output: 0 false 1 1 1 0 3 true
+// Biến không có giá trị khởi tạo nhận 0 hoặc false; biến khai báo trong vòng lặp được khởi tạo lại ở mỗi lần lặp
+begin
+    int x;
+    bool b;
+    print(x);                       // 0
+    print(b);                       // false
+    for (int i = 0; 3 > i; i = i + 1) {
+        int dem;
+        dem = dem + 1;
+        print(dem);                 // 1 ở cả ba lần lặp
+    }
+    int lap = 0;
+    do {
+        bool daIn;
+        if (daIn) then {
+            print(99);              // không bao giờ chạy: daIn luôn bắt đầu bằng false
+        }
+        daIn = true;
+        lap = lap + 1;
+    } while (3 > lap);
+    print(x);                       // 0
+    print(lap);                     // 3
+    b = true;
+    print(b);                       // true
+end

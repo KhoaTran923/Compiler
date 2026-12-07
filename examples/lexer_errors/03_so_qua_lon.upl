@@ -1,0 +1,7 @@
+// expect-errors: 1
+begin
+    int lon = 2147483647;    // hợp lệ: giá trị lớn nhất của int
+    int tran = 99999999999;  // lỗi: vượt giới hạn int
+    print(lon + tran);
+end
+// Hằng số nguyên vượt quá giới hạn của kiểu int (2147483647)

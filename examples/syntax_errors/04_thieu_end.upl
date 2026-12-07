@@ -1,0 +1,5 @@
+// expect-errors: 1
+// Chương trình không kết thúc bằng end
+begin
+    int x = 1;
+    print(x);

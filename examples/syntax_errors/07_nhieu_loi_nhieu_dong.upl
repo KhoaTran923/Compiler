@@ -1,0 +1,22 @@
+// expect-errors: 8
+// Chương trình có nhiều lỗi trên nhiều dòng: tất cả được báo trong một lần chạy,
+// và AST vẫn được dựng cho các phần đúng (phần lỗi thành nút ErrorStmt).
+begin
+    int x = 10                          // lỗi 1: thiếu ;
+    int y = 0;
+    bool ok = x >= ;                    // lỗi 2: thiếu toán hạng
+    if (x > y then {                    // lỗi 3: thiếu ')'
+        y = y + 1;
+    } else {
+        y = 0                           // lỗi 4: thiếu ;
+    }
+    do {
+        x = x * 2;
+    } while (x > 100)                   // lỗi 5: thiếu ;
+    for (int i = 0; 5 > i; i = i + 1 {  // lỗi 6: thiếu ')'
+        print(i);
+    }
+    print(x + y;                        // lỗi 7: thiếu ')'
+    y = x +* 2;                         // lỗi 8: hai toán tử liền nhau
+    print(y);
+end

@@ -1,0 +1,17 @@
+// expect-errors: 8
+// expect-lines: 5 6 7 8 9 10 11 14
+// Sai kiểu khi khởi tạo và khi gán: UPL không tự chuyển đổi giữa int và bool
+begin
+    int a = true;
+    bool b = 1;
+    int c = 2 > 1;
+    bool d = a + 1;
+    a = b;
+    b = a * 2;
+    for (a = 0; 3 > a; b = a + 1) {     // phần cập nhật gán int cho bool
+    }
+    int e = 5;
+    e = e == 5;
+    bool f = b == true;                 // hợp lệ
+    a = 10;                             // hợp lệ
+end

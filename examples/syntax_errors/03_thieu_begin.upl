@@ -1,0 +1,5 @@
+// expect-errors: 1
+// Chương trình không mở đầu bằng begin
+    int x = 1;
+    print(x);
+end

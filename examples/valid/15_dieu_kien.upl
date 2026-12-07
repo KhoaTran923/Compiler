@@ -1,0 +1,57 @@
+// expect-output: 1 2 3 4 5 6 7 8 9 10 11 12 13
+// Mọi dạng điều kiện (>, >=, ==, biến bool, hằng) trong if, for, do-while; vòng lặp chạy 0 lần và chạy đúng 1 lần
+begin
+    int a = 7;
+    int b = 7;
+    bool dung = a == b;
+    if (a > 5) then {
+        print(1);
+    } else {
+        print(0);
+    }
+    if (5 > a) then {
+        print(0);
+    } else {
+        print(2);
+    }
+    if (a >= b) then {
+        print(3);
+    }
+    if (a == b) then {
+        print(4);
+    }
+    if (dung) then {
+        print(5);
+    }
+    if (dung == false) then {
+        print(0);
+    } else {
+        print(6);
+    }
+    for (int i = 0; 0 > i; i = i + 1) {
+        print(0);                   // điều kiện sai ngay từ đầu: không chạy lần nào
+    }
+    do {
+        print(7);                   // do-while luôn chạy ít nhất một lần
+    } while (false);
+    int n = 0;
+    do {
+        n = n + 1;
+    } while (dung == 3 > n);        // dung == (3 > n): lặp khi 3 > n
+    print(n + 5);                   // 8
+    for (int k = 9; k == 9; k = k + 1) {
+        print(k);                   // 9
+    }
+    bool tiep = true;
+    int m = 10;
+    for (; tiep; ) {
+        print(m);                   // 10, 11
+        m = m + 1;
+        tiep = 12 > m;
+    }
+    do {
+        print(m);                   // 12, 13
+        m = m + 1;
+        tiep = 14 > m;
+    } while (tiep);
+end

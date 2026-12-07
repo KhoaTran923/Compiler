@@ -1,0 +1,4 @@
+// expect-output:
+// Chương trình rỗng vẫn hợp lệ
+begin
+end

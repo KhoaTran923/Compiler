@@ -1,0 +1,9 @@
+// expect-errors: 5
+// Định danh phải bắt đầu bằng chữ cái, chữ số (nếu có) chỉ được ở cuối.
+begin
+    int a1b = 1;        // lỗi: chữ số nằm giữa
+    int x2y3 = 2;       // lỗi: chữ số nằm giữa
+    int 9lives = 3;     // lỗi: bắt đầu bằng chữ số
+    int ok12 = 4;       // hợp lệ
+    print(a1b + 2abc);  // 2 lỗi: a1b và 2abc
+end

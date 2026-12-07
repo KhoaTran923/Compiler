@@ -1,0 +1,12 @@
+// expect-output: 0 1 1 2 3 5 8 13 21 34 55 89 144 233 377
+// Dãy Fibonacci: in 15 số đầu tiên
+begin
+    int a = 0;
+    int b = 1;
+    for (int i = 0; 15 > i; i = i + 1) {
+        print(a);
+        int c = a + b;
+        a = b;
+        b = c;
+    }
+end

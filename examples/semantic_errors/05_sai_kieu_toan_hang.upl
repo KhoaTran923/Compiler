@@ -1,0 +1,17 @@
+// expect-errors: 10
+// expect-lines: 7 8 9 10 11 12 13 14 15 16
+// Sai kiểu toán hạng; mỗi biểu thức sai chỉ báo một lỗi, không kéo theo lỗi dây chuyền
+begin
+    int a = 1;
+    bool b = true;
+    print(a + b);               // '+' có vế phải là bool
+    print(b * a);               // '*' có vế trái là bool
+    print(true + false);        // '+' có cả hai vế là bool
+    print(a > b);               // '>' có vế phải là bool
+    print(b >= 1);              // '>=' có vế trái là bool
+    print(a == b);              // '==' có hai vế khác kiểu
+    print((a + b) * 2 + 1);     // chỉ một lỗi ở '+' trong ngoặc
+    print((a > 1) + 1);         // vế trái của '+' là bool
+    print((a == b) == b);       // chỉ một lỗi ở '==' bên trong
+    print(c + 1);               // chỉ báo c chưa khai báo
+end

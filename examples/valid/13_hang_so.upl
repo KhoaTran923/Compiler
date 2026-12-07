@@ -1,0 +1,14 @@
+// expect-output: 5 6 127 128 32767 32768 2147483647 -2147483648 0 1
+// Hằng số ở ranh giới các lệnh đẩy hằng của JVM: iconst (tới 5), bipush (tới 127), sipush (tới 32767), ldc
+begin
+    print(5);
+    print(6);
+    print(127);
+    print(128);
+    print(32767);
+    print(32768);
+    print(2147483647);
+    print(2147483647 + 1);          // tràn số
+    print(0 * 2147483647);
+    print(1);
+end

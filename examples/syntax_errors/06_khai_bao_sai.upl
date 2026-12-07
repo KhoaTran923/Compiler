@@ -1,0 +1,10 @@
+// expect-errors: 6
+begin
+    int = 5;            // thiếu tên biến
+    bool;               // thiếu tên biến
+    int x y;            // 2 lỗi: thiếu ';' sau "int x", sau đó "y;" không phải câu lệnh
+    float z = 1;        // UPL không có kiểu float ("float" bị hiểu là định danh)
+    if = 3;             // dùng từ khóa làm tên biến
+    x = 2;              // dòng đúng
+end
+// Khai báo sai: thiếu tên biến, thiếu dấu chấm phẩy, kiểu không có trong UPL, dùng từ khóa làm tên biến

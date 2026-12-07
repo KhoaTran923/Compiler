@@ -1,0 +1,13 @@
+// expect-errors: 2
+begin
+    int x = 1;
+    if (x > 0) {            // thiếu then
+        print(x);
+    }
+    if (x == 1) {           // thiếu then (có else)
+        print(1);
+    } else {
+        print(0);
+    }
+end
+// Thiếu từ khóa then sau điều kiện của if, cả khi có và không có else

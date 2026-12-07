@@ -1,0 +1,19 @@
+// expect-output: 7
+/**
+ * Comment nhiều dòng kiểu Java, kể cả có dấu * bên trong: a*b, **, /
+ */
+begin   // comment ở cuối dòng
+    int x;          /* comment */ int y;  /* nhiều comment trên cùng một dòng */
+    int abc123 = 1; // định danh hợp lệ: chữ số chỉ ở cuối
+    int Bien99 = 2;
+    int FEE = 7;    // chữ in hoa cũng là chữ cái hợp lệ; FALSE, BEGIN là định danh vì từ khóa viết thường
+    bool FALSE = 1 > 2;
+    int beginx = 3; // "beginx" là định danh, không phải từ khóa begin
+    int end1 = 4;   // tương tự với "end1"
+    bool iff = false;
+    x = abc123 + Bien99 * beginx; y = x + end1;
+    print/* comment chen giữa */(x);
+    // print(999);  dòng này bị comment nên không được phân tích
+    /* print(888); */
+end
+// comment sau end vẫn hợp lệ

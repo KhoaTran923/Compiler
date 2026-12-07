@@ -1,0 +1,12 @@
+// expect-errors: 5
+// Thiếu dấu ';' là lỗi hay gặp nhất. Parser báo đúng vị trí ngay sau câu lệnh
+// rồi phân tích tiếp các dòng sau như bình thường.
+begin
+    int x = 5            // thiếu ;
+    int y;
+    y = x + 1            // thiếu ;
+    print(y)             // thiếu ;
+    do {
+        x = x + 1        // thiếu ; (trước dấu })
+    } while (10 > x)     // thiếu ; (sau do ... while)
+end

@@ -1,0 +1,20 @@
+// expect-errors: 3
+// expect-lines: 6 7 11
+// Khai báo trùng tên trong cùng phạm vi là lỗi; khai báo lại ở phạm vi con hoặc ở khối anh em thì hợp lệ
+begin
+    int x = 1;
+    bool x = true;              // trùng với x ở dòng 5
+    int x;                      // trùng lần nữa
+    if (x > 0) then {           // x vẫn là biến int ở dòng 5
+        bool x = false;         // hợp lệ: khối then là phạm vi con, x mới che x ở ngoài
+        int y = 1;
+        int y = 2;              // trùng trong cùng khối then
+    } else {
+        int y = 3;              // hợp lệ: khối else là phạm vi khác
+    }
+    for (int i = 0; 2 > i; i = i + 1) {
+        int i = 5;              // hợp lệ: thân for là phạm vi con của phần khởi tạo
+    }
+    int y = 4;                  // hợp lệ: các y ở trên đã hết phạm vi
+    print(x + y);
+end

@@ -1,0 +1,16 @@
+// expect-errors: 7
+// expect-lines: 5 5 5 7 9 11 13
+// Lỗi trong phần đầu của for và trong các khối lồng nhau; mỗi lỗi chỉ được báo một lần rồi phân tích tiếp
+begin
+    for (int i = true; i; j = i + 1) {      // khởi tạo sai kiểu, điều kiện không phải bool, j chưa khai báo
+        int k = 0;
+        k = k + false;                       // chỉ báo lỗi ở '+', không báo thêm lỗi gán
+        if (k > 1) then {
+            bool t = k;                      // khởi tạo biến bool bằng giá trị int
+            do {
+                t = t * 2;                   // chỉ báo lỗi ở '*'
+            } while (t);
+            print(u);                        // u chưa khai báo
+        }
+    }
+end

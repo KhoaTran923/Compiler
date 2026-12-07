@@ -1,0 +1,12 @@
+// expect-errors: 4
+begin
+    int x = 1;
+    }                                   // thừa '}' ...
+    else { x = 2; }                     // ... và else không có if: hai lỗi liền nhau được gộp thành 1 lỗi
+    print(x);
+    do { x = x + 1; } (x > 5);          // thiếu while
+    if (x > 0) then { print(x); };      // thừa ';' sau if
+    for (; 10 > x; x = x + 1) { };      // thừa ';' sau for
+    print(x);                           // vẫn được phân tích
+end
+// Cấu trúc sai: thừa '}', else không có if, do thiếu while, thừa ';' sau if và for

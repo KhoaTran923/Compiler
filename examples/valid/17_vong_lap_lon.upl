@@ -1,0 +1,15 @@
+// expect-output: 705082704 -2147483648 0
+// Vòng lặp 100000 lần và tràn số: tổng 1..100000 = 5000050000 chỉ giữ 32 bit thấp; nhân đôi 31 và 32 lần
+begin
+    int tong = 0;
+    for (int i = 1; 100000 >= i; i = i + 1) {
+        tong = tong + i;
+    }
+    print(tong);                    // 5000050000 - 4294967296 = 705082704
+    int p = 1;
+    for (int k = 0; 31 > k; k = k + 1) {
+        p = p * 2;
+    }
+    print(p);                       // 2^31 tràn thành -2147483648
+    print(p * 2);                   // 2^32 tràn thành 0
+end

@@ -1,0 +1,29 @@
+begin
+int x;
+int y=x+1;
+/*comments
+cho nhiều dòng
+*/
+	
+bool a;//comment cho một dòng
+if (x>a) then{
+int c=1;
+}else{
+y=x;
+x=x+1;
+}
+print(a);
+if (x>=a) then{
+x=x+1;
+}
+bool x=a==b;
+do{
+int b=1;
+b=b*10;
+a=(b+10)*b;
+}while(a>1);
+print(a+1);
+end
+// Chương trình mẫu của đề: đúng cú pháp nhưng có 7 lỗi ngữ nghĩa (giữ nguyên số dòng như đề)
+// expect-errors: 7
+// expect-lines: 9 16 19 19 23 24 25

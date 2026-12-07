@@ -1,0 +1,16 @@
+// expect-output: 1 2 6 24 120 720 5040 40320 362880 3628800 1
+// Tính và in các giai thừa từ 1! đến 10!
+begin
+    int n = 10;
+    int gt = 1;
+    for (int i = 1; n >= i; i = i + 1) {
+        gt = gt * i;
+        print(gt);
+    }
+    bool ln = gt > 1000000;
+    if (ln == true) then {
+        print(1);
+    } else {
+        print(0);
+    }
+end

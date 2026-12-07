@@ -1,0 +1,17 @@
+// expect-output: 2 3 5 7 11 13 17 19 23 29 31 37 41 43 47
+// Các số nguyên tố nhỏ hơn 50; UPL không có phép chia nên n là hợp số khi tìm được i * j == n
+begin
+    for (int n = 2; 50 > n; n = n + 1) {
+        bool hopSo = false;
+        for (int i = 2; n > i; i = i + 1) {
+            for (int j = i; n >= i * j; j = j + 1) {
+                if (i * j == n) then {
+                    hopSo = true;
+                }
+            }
+        }
+        if (hopSo == false) then {
+            print(n);
+        }
+    }
+end

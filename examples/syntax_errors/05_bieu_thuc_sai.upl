@@ -1,0 +1,12 @@
+// expect-errors: 6
+// Lỗi trong biểu thức: mỗi câu lệnh lỗi được bỏ qua tới dấu ';' rồi phân tích tiếp.
+begin
+    int a = 1;
+    int b = a + ;           // thiếu toán hạng
+    int c = (a + 2 * 3;     // thiếu ')'
+    int d = a * * 2;        // hai toán tử liền nhau
+    bool e = a > b > c;     // '>' không kết hợp: phải viết (a > b) == ...
+    a = b + 1);             // thừa ')'
+    print();                // print thiếu tham số
+    print(a);               // dòng đúng: vẫn được phân tích bình thường
+end

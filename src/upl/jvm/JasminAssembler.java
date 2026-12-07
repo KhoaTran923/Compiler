@@ -1,6 +1,8 @@
 package upl.jvm;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.Reader;
 import java.io.StringReader;
@@ -9,9 +11,15 @@ import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.jar.JarEntry;
+import java.util.jar.JarInputStream;
 
 //  Dịch mã Jasmin thành class file bằng Jasmin 2.4. Jasmin được nạp bằng class loader riêng và gọi qua reflection.
 public final class JasminAssembler {
+
+    private static final String BUNDLED_JAR = "/lib/jasmin-2.4.jar";
 
     private static ClassLoader loader;
 
@@ -39,12 +47,46 @@ public final class JasminAssembler {
     private static synchronized ClassLoader loader() throws Exception {
         if (loader == null) {
             Path jar = jarPath();
-            if (!Files.isRegularFile(jar)) {
-                throw new IllegalStateException("Không tìm thấy " + jar + " (Jasmin 2.4, cần để sinh file .class)");
+            if (Files.isRegularFile(jar)) {
+                loader = new URLClassLoader(new URL[] {jar.toUri().toURL()}, ClassLoader.getPlatformClassLoader());
+            } else {
+                // upl.jar mang sẵn một bản jasmin-2.4.jar bên trong, nên vẫn dịch được khi upl.jar được chép đi một mình
+                InputStream bundled = JasminAssembler.class.getResourceAsStream(BUNDLED_JAR);
+                if (bundled == null) {
+                    throw new IllegalStateException("Không tìm thấy " + jar + " (Jasmin 2.4, cần để sinh file .class)");
+                }
+                loader = new BundledJarLoader(bundled);
             }
-            loader = new URLClassLoader(new URL[] {jar.toUri().toURL()}, ClassLoader.getPlatformClassLoader());
         }
         return loader;
+    }
+
+    /*	Class loader đọc các lớp của Jasmin từ jar nằm bên trong upl.jar, không cần giải nén ra đĩa.
+    	Giống URLClassLoader ở trên, cha của nó là platform class loader nên không thấy CUP 11b của trình biên dịch.
+    */
+    private static final class BundledJarLoader extends ClassLoader {
+
+        private final Map<String, byte[]> classes = new HashMap<>();
+
+        BundledJarLoader(InputStream jar) throws IOException {
+            super(ClassLoader.getPlatformClassLoader());
+            try (JarInputStream in = new JarInputStream(jar)) {
+                for (JarEntry entry = in.getNextJarEntry(); entry != null; entry = in.getNextJarEntry()) {
+                    if (entry.getName().endsWith(".class")) {
+                        classes.put(entry.getName(), in.readAllBytes());
+                    }
+                }
+            }
+        }
+
+        @Override
+        protected Class<?> findClass(String name) throws ClassNotFoundException {
+            byte[] bytes = classes.get(name.replace('.', '/') + ".class");
+            if (bytes == null) {
+                throw new ClassNotFoundException(name);
+            }
+            return defineClass(name, bytes, 0, bytes.length);
+        }
     }
 
     private static Path jarPath() throws Exception {

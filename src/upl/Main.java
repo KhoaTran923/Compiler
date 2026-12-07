@@ -35,6 +35,9 @@ public final class Main {
     private static final PrintStream out = System.out;
     // số lệnh TAC tối đa khi chạy thử, để không bị treo nếu chương trình lặp vô hạn
     static final long MAX_STEPS = 10_000_000;
+    // stack 64 MB cho luồng chạy trình biên dịch (các bước phân tích và sinh mã đệ quy theo độ sâu của biểu thức);
+    // "java -jar upl.jar" không truyền được -Xss64m như run.bat nên stack được đặt ngay khi tạo luồng
+    private static final long STACK_SIZE = 64L << 20;
 
     private Main() {
     }
@@ -43,7 +46,23 @@ public final class Main {
     record Result(Program ast, Diagnostics diag, Parser parser, SemanticInfo sema) {
     }
 
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args) throws Throwable {
+        Throwable[] failure = new Throwable[1];
+        Thread worker = new Thread(null, () -> {
+            try {
+                run(args);
+            } catch (Throwable e) {
+                failure[0] = e;
+            }
+        }, "upl", STACK_SIZE);
+        worker.start();
+        worker.join();
+        if (failure[0] != null) {
+            throw failure[0];
+        }
+    }
+
+    private static void run(String[] args) throws Exception {
         if (args.length == 0 || args[0].equals("--help") || args[0].equals("-h")) {
             usage();
             System.exit(args.length == 0 ? 2 : 0);
@@ -55,7 +74,8 @@ public final class Main {
         Path report = takeOption(rest, "--report", null);
         boolean ok;
         switch (mode) {
-            case "" -> ok = forEachFile(rest, Main::printAnalysis);
+            case "" -> ok = compileAll(rest);
+            case "--ast" -> ok = forEachFile(rest, Main::printAnalysis);
             case "--tokens" -> ok = forEachFile(rest, Main::printTokens);
             case "--symbols" -> ok = forEachFile(rest, Main::printSymbols);
             case "--tac" -> ok = forEachFile(rest, file -> printTac(file, false));
@@ -77,7 +97,9 @@ public final class Main {
 
     private static void usage() {
         out.println("Cách dùng (có thể thay file.upl bằng một thư mục chứa các file .upl):");
-        out.println("  run file.upl ...                 phân tích từ vựng, cú pháp, ngữ nghĩa; in lỗi và AST");
+        out.println("  java -jar upl.jar file.upl ...   dịch đầy đủ, ghi file.tac, file.j, file.class và file.log (JSON)");
+        out.println("  run file.upl ...                 cạnh file nguồn; mã thoát 0 nếu dịch thành công, 1 nếu có lỗi");
+        out.println("  run --ast file.upl ...           phân tích từ vựng, cú pháp, ngữ nghĩa; in lỗi và AST");
         out.println("  run --tokens file.upl ...        chỉ chạy bộ phân tích từ vựng, in danh sách token");
         out.println("  run --symbols file.upl ...       in bảng ký hiệu (các phạm vi và biến)");
         out.println("  run --tac file.upl ...           in mã trung gian TAC");
@@ -130,6 +152,33 @@ public final class Main {
             } else {
                 out.println("Không tìm thấy file: " + path);
                 ok = false;
+            }
+        }
+        return ok;
+    }
+
+    // Chế độ mặc định: dịch từng file bằng Compilation. File không tồn tại vẫn được xử lý để ghi .log (lỗi OTH).
+    private static boolean compileAll(List<String> args) throws Exception {
+        if (args.isEmpty()) {
+            usage();
+            return false;
+        }
+        boolean ok = true;
+        for (String arg : args) {
+            Path path;
+            try {
+                path = Path.of(arg);
+            } catch (InvalidPathException e) {
+                out.println("Tên file không hợp lệ: " + arg + " (hãy dùng tên không dấu, hoặc truyền thư mục chứa file)");
+                ok = false;
+                continue;
+            }
+            if (Files.isDirectory(path)) {
+                for (Path file : uplFiles(path)) {
+                    ok &= Compilation.run(file, out);
+                }
+            } else {
+                ok &= Compilation.run(path, out);
             }
         }
         return ok;

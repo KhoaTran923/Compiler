@@ -55,7 +55,7 @@ public final class JasminGenerator {
 
         StringBuilder sb = new StringBuilder();
         sb.append("; Sinh bởi trình biên dịch UPL từ ").append(sourceName).append('\n');
-        sb.append(".class public ").append(className).append('\n');
+        sb.append(classDeclaration(className));
         sb.append(".super java/lang/Object\n\n");
         sb.append(".method public <init>()V\n");
         sb.append("    .limit stack 1\n");
@@ -82,6 +82,38 @@ public final class JasminGenerator {
         String name = fileName.replaceFirst("\\.upl$", "").replaceAll("[^A-Za-z0-9_]", "_");
         boolean upper = !name.isEmpty() && name.charAt(0) >= 'A' && name.charAt(0) <= 'Z';
         return upper ? name : "Upl_" + name;
+    }
+
+    // Khai báo Class
+    private static String classDeclaration(String className) {
+        if (className.matches("[A-Z][A-Za-z0-9_]*")) {
+            return ".class public " + className + "\n";
+        }
+        if (!isUsableClassName(className)) {
+            throw new IllegalStateException("Tên '" + className + "' không dùng được làm tên class Java"
+                    + " (không được rỗng, chứa khoảng trắng hoặc các ký tự . ; [ / \\ ' \" =)");
+        }
+        String version = isJavaIdentifier(className) ? "" : ".bytecode 49.0\n";
+        return version + ".class public '" + className + "'\n";
+    }
+
+    // . ; [ / không được có trong tên class của JVM; ' " = \ và khoảng trắng Jasmin không đọc được.
+    private static boolean isUsableClassName(String name) {
+        return !name.isEmpty() && name.codePoints().noneMatch(c -> ".;[/\\'\"=".indexOf(c) >= 0
+                || Character.isWhitespace(c) || Character.isISOControl(c) || Character.isSpaceChar(c));
+    }
+
+    private static boolean isJavaIdentifier(String name) {
+        int[] cps = name.codePoints().toArray();
+        if (!Character.isJavaIdentifierStart(cps[0])) {
+            return false;
+        }
+        for (int c : cps) {
+            if (!Character.isJavaIdentifierPart(c)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     // Nhảy xa
